@@ -1,5 +1,101 @@
 # TDC Voice Charting
 
-Dictate (with Wispr Flow) or type, review a draft treatment plan or note, then Confirm to write it to Open Dental. Part of the TDC Office suite (see MULLET156/TDC-Office-Plan).
+Dictate a treatment plan or a clinical note, check Claude's draft, then tap **Confirm** to write it into Open Dental. Part of the TDC Office suite (the plan is in [TDC-Office-Plan](https://github.com/MULLET156/TDC-Office-Plan)).
 
-The first version is on its way in a pull request.
+**How it works for staff**
+
+1. Open **Voice Charting** from the Dashboard and find the patient.
+2. Choose **Treatment plan** or **Note**.
+3. Tap the big box and dictate with **Wispr Flow** (or just type).
+4. Tap **Draft**. Claude turns it into a draft in 10–30 seconds.
+5. Check it. For a plan, each line shows the code, tooth, surfaces and priority, and can be changed or removed. For a note, the text can be edited, and you choose which of today's completed procedures it covers (or make it an addendum).
+6. A doctor, hygienist or the owner taps **Confirm**. The module writes it to Open Dental, reads it back, and shows you what Open Dental now has, with fees.
+
+Nothing is ever signed. Sign notes and plans in Open Dental as usual.
+
+## Safety
+
+- **Only Confirm writes.** Drafting only reads. Claude gets reading tools only (patient, chart, treatment plans, procedure codes, priorities), and only for the patient you picked. It can never write.
+- **Who can Confirm:** doctor, hygienist, owner. Assistants can make and edit drafts; they wait in **Waiting for Confirm**.
+- **Read-back:** every line is read back from Open Dental after writing. If anything doesn't match, the line says "Check in Open Dental".
+- **No double writes:** if Open Dental stops part-way, the lines already written turn green and are never written again when you Confirm the rest.
+- **Test patient only, for now:** with the office's real Open Dental, Confirm writes only to **PatNum 8133** (Ryan A. Millet). Other patients can be drafted but not confirmed, until Ryan sets `WRITE_PATNUMS` to `all` after testing. With the fake demo gateway, any made-up patient can be written.
+- **Stage check:** every 5 minutes the module asks the gateway which stage it's in. If it isn't the same as `TDC_STAGE`, patient pages stop ("Voice Charting is paused"). Until the gateway key is set, pages also pause.
+- **The dictation isn't kept.** It goes to Claude and is dropped. Only the draft is kept, and only until Confirm or Discard (drafts nobody confirms are deleted after 3 days). History keeps who dictated, who confirmed, the patient number and codes, never the note text.
+- **No browser speech recognition.** Chrome's built-in one sends audio to Google without a BAA, so it's never used. Spell-check is off in the dictation box for the same reason.
+
+## Wispr Flow
+
+Wispr Flow types into whatever box has focus, so there's nothing to connect: the dictation box is selected when the page opens. Typing works too.
+
+- Before real patients: sign Wispr Flow's **HIPAA BAA** (it locks Privacy Mode on). Android tablets need a team account with the admin-signed BAA. (Anthropic's BAA for the Claude drafting is in place.)
+- **Add these words to Wispr Flow's Dictionary** so they come out right:
+
+  MOD · MO · DO · OL · DL · BWX · FMX · PA · Pano · CBCT · SRP · prophy · perio · RCT · endo · pulpotomy · buildup · onlay · veneer · Ti-base · abutment · osteotomy · CEREC · Cercon · KATANA · zirconia · e.max · Blue Sky Bio · lidocaine · articaine · Septocaine · carpule · epi · Gluma · RMGI · Fuji · Vitrebond
+
+  Add any other implant brands you use. The same list is on the module's **Settings** page.
+
+**Tooth numbers:** Voice Charting shows, accepts and understands teeth the way your Open Dental shows them, Universal or FDI (Settings → Tooth numbers; you can also pick one by hand). Open Dental always receives them in its own form, so the chart is right either way. Until the Open Dental gateway can report that setting, "Match Open Dental" uses Universal.
+
+Claude already understands dictation as people say it: "crown on thirty", "MOD composite on three", "bitewings", "phase two", tooth numbers as words, surfaces as letters. Anything it keeps getting wrong goes in **Settings → Office words**.
+
+## How to test on your Windows computer (fake data)
+
+You need **Node.js 20 or newer** (type `node -v` in a terminal; get it from nodejs.org). Three things run side by side, each in its own window.
+
+1. **The demo gateway (fake patients).** Download [opendental-claude](https://github.com/MULLET156/opendental-claude) (Code → Download ZIP → Extract All) and double-click **start-demo.cmd**. Leave the window open.
+2. **The Dashboard.** In your TDC-Dental-Dashboard folder, double-click **start.cmd** and log in.
+   Go to **Settings → Modules → Add a module**: id `voice`, name `Voice Charting`, address `http://127.0.0.1:3103`, leave Secret empty, **Add module**. Copy the secret it shows.
+3. **This module.** Download this repository the same way. In its folder, copy `.env.example` to `.env` and open `.env` in Notepad:
+   - `MODULE_SECRET=` paste the secret from step 2
+   - `GATEWAY_KEY=odg_test_voice_key_0003` (the demo gateway's test key; fake data only)
+   - `ANTHROPIC_API_KEY=` your Anthropic key
+
+   Save, then double-click **start.cmd**. It should say `Gateway stage OK (demo gateway with fake data)`.
+4. In the Dashboard, open **Voice Charting**:
+   - Type `Apple` and tap **Find**, then **Choose** next to Dana Applewood.
+   - Leave **Treatment plan** selected, click in the big box and dictate (or type): *"Crown on thirty, MOD composite on three, phase two. Four bitewings."*
+   - Tap **Draft**. Check the three lines: D2740 #30, D2393 #3 MOD, D0274, priority 2.
+   - Tap **Confirm and write to Open Dental**. You'll see each line with **Read back** and its fee.
+5. Try a note: **New dictation**, pick a patient with procedures completed today, choose **Note**, dictate *"Two carp lido with epi, tolerated well"*, Draft, then Confirm. It shows **Group note … Unsigned**.
+6. Try an assistant: in the Dashboard add a staff member with only the **assistant** role, log in as them, and make a draft. There's no Confirm button; the draft waits under **Waiting for Confirm** for a doctor.
+7. On the Dashboard home page you'll see the **My drafts waiting** and **Unsigned notes** tiles.
+
+The demo gateway forgets everything when you close it.
+
+## In the office (Docker on TrueNAS)
+
+Voice Charting is part of the one-file install, `tdc-office.yaml`, from **TDC-Office-Installer** (see its INSTALL.md). It runs as the image `ghcr.io/mullet156/tdc-voice-charting`, listening only on `127.0.0.1:3103`, where only the Dashboard reaches it. To run it alone while building, use [truenas/compose.yaml](truenas/compose.yaml).
+
+**Keys are never typed into a file:**
+- **Module secret** and **gateway key**: added automatically when Voice Charting is switched on in Dashboard → Settings → Modules (the Dashboard makes the secret, the gateway the key).
+- **Anthropic key**: Dashboard → Settings → Connections.
+
+They land in `module.env` in the module's settings folder (`module-settings/voice` in the office data folder). Voice Charting checks that file every 30 seconds, so a new or changed key works without a restart. Its **Settings** page shows which keys are set (never the keys themselves).
+
+**Updates:** every night at 3 am it installs a newer release from GitHub. The release is checked before use, and if it doesn't start, Voice Charting goes back to the version that was working. You can also **Update now**, **Roll back**, turn automatic updates off, or stay on one version from the Dashboard. `AUTO_UPDATE` or `UPDATE_PIN` in the YAML win over the Dashboard.
+
+## Settings
+
+In the office these come from the YAML; keys from the Dashboard. On a laptop, put them in `.env`.
+
+| Name | What |
+|---|---|
+| `TDC_STAGE` | `design` (laptop, fake data) or `live` (office) |
+| `PORT` | `3103` |
+| `MODULE_SECRET`, `GATEWAY_KEY`, `ANTHROPIC_API_KEY` | Laptop only: in the office they come from the Dashboard |
+| `GATEWAY_URL` | Default `http://127.0.0.1:8787` |
+| `WRITE_PATNUMS` | The only patients Confirm writes to with real Open Dental (default `8133`; `all` after testing) |
+| `DRAFT_HOURS` | Unconfirmed drafts are deleted after this many hours (default 72) |
+| `TZ` | Used until the Dashboard's Settings → Office time zone arrives |
+| `AUTO_UPDATE`, `UPDATE_PIN`, `UPDATE_HOUR` | Office only: nightly updates `on`/`off`, stay on a version, the hour (default 3) |
+
+Never put keys in email, chat or GitHub.
+
+## Later (not built yet)
+
+A built-in microphone button using **Whisper on the office server** (`127.0.0.1:3110`) for devices without Wispr Flow. The page is ready for a second way to fill the box; it'll be built when you ask.
+
+## For developers
+
+`npm test` runs the tests (made-up data only). No npm dependencies. Open Dental code is the shared `core/` from opendental-claude in `vendor/opendental-core/` (don't edit; update with `node scripts/sync-core.js <version>`). See [CLAUDE.md](CLAUDE.md).
