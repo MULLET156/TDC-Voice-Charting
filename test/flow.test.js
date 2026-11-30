@@ -237,6 +237,7 @@ test('note: group note on today\'s completed procedures, unsigned, read back', a
     assert.equal(note.isSigned, 'false');
     const done = await t.request('GET', r.location.replace('/m/voice', ''), t.as.hygienist);
     assert.match(done.text, /Group note covering 1 procedure/);
+
     assert.match(done.text, /Unsigned/);
     // The note text is not kept in history.
     assert.ok(!fs.readFileSync(path.join(t.dir, 'history.json'), 'utf8').includes('lidocaine'));
@@ -292,5 +293,16 @@ test('assistants only see their own drafts; confirmers see all', async () => {
     assert.equal((await t.request('GET', `/draft/${mine}`, t.as.hygienist)).status, 200);
     const tile = (await t.request('GET', '/tiles/drafts', t.as.doctor)).json();
     assert.equal(tile.items[0].text, '1 from others to confirm');
+  } finally { await t.close(); }
+});
+
+test('a note draft in the waiting list has one "Note" chip', async () => {
+  const claude = fakeClaude(() => ({ draft: { note_text: 'Made-up note.', warnings: [] } }));
+  const t = await startApp({ claude });
+  try {
+    await makeDraft(t, { who: t.as.doctor, kind: 'note', dictation: 'made-up note' });
+    const home = await t.request('GET', '/', t.as.doctor);
+    const row = home.text.slice(home.text.indexOf('id="waiting"'));
+    assert.equal((row.match(/<span class="tdc-chip">Note<\/span>/g) || []).length, 1);
   } finally { await t.close(); }
 });
