@@ -35,6 +35,8 @@ Wispr Flow types into whatever box has focus, so there's nothing to connect: the
 
   Add any other implant brands you use. The same list is on the module's **Settings** page.
 
+**Tooth numbers:** Voice Charting shows, accepts and understands teeth the way your Open Dental shows them, Universal or FDI (Settings → Tooth numbers; you can also pick one by hand). Open Dental always receives them in its own form, so the chart is right either way. Until the Open Dental gateway can report that setting, "Match Open Dental" uses Universal.
+
 Claude already understands dictation as people say it: "crown on thirty", "MOD composite on three", "bitewings", "phase two", tooth numbers as words, surfaces as letters. Anything it keeps getting wrong goes in **Settings → Office words**.
 
 ## How to test on your Windows computer (fake data)
