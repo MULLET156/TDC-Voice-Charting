@@ -23,8 +23,9 @@ Module id `voice`, port 3103. **The only module that writes to Open Dental, so s
 
 ## Docker and the Dashboard (CONTRACT §8, §10)
 - Runs as `node runner.js /config` (`lib/runner.js`, same design as the Dashboard's and gateway's runners): restarts, nightly self-update from GitHub releases with checksum, `server.js --check`, health check and rollback.
-- Keys (`MODULE_SECRET`, `GATEWAY_KEY`, `ANTHROPIC_API_KEY`, optional `GATEWAY_URL`) come from `/config/shared/module.env`, re-read every 30 s and winning over `.env` (`lib/shared-config.js`). Nothing else may come from that file. Never log or show values.
+- Keys (`MODULE_SECRET` from the Dashboard, `GATEWAY_KEY` from the gateway when the module is switched on, `ANTHROPIC_API_KEY` from Settings → Connections, optional `GATEWAY_URL`) come from `/config/shared/module.env` (host: `${TDC_DATA}/module-settings/voice`, read-write; never write `module.env`), re-read every 30 s and winning over `.env` (`lib/shared-config.js`). Nothing else may come from that file. Never log or show values.
 - The runner reads `/config/shared/update.json` (`autoUpdate`, `pin`, `request`), acts on a request once, clears it and writes `version.json`. `AUTO_UPDATE`/`UPDATE_PIN` in the YAML win. Don't set `AUTO_UPDATE` in the Dockerfile.
+- Manifest declares `"opendental": "write"` (§4).
 - The office time zone comes from the `X-TDC-Office` header (`officeFromHeaders` in `lib/tdc-verify.js`).
 
 ## Map

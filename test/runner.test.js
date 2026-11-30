@@ -168,13 +168,13 @@ test('a broken release or a bad checksum: back to the working version, never ret
   assert.match(readJson('version.json').result, /99\.0\.0/);
 });
 
-test('read-only shared folder: a request is still acted on only once', async (t) => {
+test('shared folder that cannot be written: a request is still acted on only once', async (t) => {
   const { dir, gh, runner, health, writeUpdate } = await setup(t);
   runner.start();
   await health();
   gh.state.publish('98.0.0', releaseTar('98.0.0'));
   writeUpdate({ autoUpdate: false, pin: null, request: 'update-now' });
-  // The module's /config/shared is mounted read-only (CONTRACT §10): every write there fails.
+  // If /config/shared can't be written (a wrong mount or owner), every write there fails.
   const shared = path.join(dir, 'shared');
   const real = { writeFileSync: fs.writeFileSync, renameSync: fs.renameSync };
   const ro = (fn) => (p, ...rest) => { if (String(p).startsWith(shared)) throw Object.assign(new Error('read-only file system'), { code: 'EROFS' }); return fn(p, ...rest); };

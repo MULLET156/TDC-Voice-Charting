@@ -38,6 +38,7 @@ test('manifest follows CONTRACT §4', async () => {
     assert.equal(m.contract, 1);
     assert.equal(m.id, 'voice');
     assert.equal(m.icon, 'mic');
+    assert.equal(m.opendental, 'write');
     assert.deepEqual(m.roles.sort(), ['assistant', 'doctor', 'hygienist', 'owner']);
     assert.deepEqual(m.tiles.map((x) => x.id), ['drafts', 'unsigned']);
     assert.deepEqual(m.tiles.find((x) => x.id === 'unsigned').roles.sort(), ['doctor', 'hygienist', 'owner']);
