@@ -5,8 +5,10 @@
 # newer regular release from GitHub (checked, with automatic rollback). CONTRACT §10.
 #
 # Mounts (the one-file install tdc-office.yaml does this):
-#   ${TDC_DATA}/voice          -> /config         read-write: data/ (drafts, history, settings), code/
-#   ${TDC_DATA}/modules/voice  -> /config/shared  read-only:  module.env from the Dashboard
+#   ${TDC_DATA}/voice                  -> /config         data/ (drafts, history, settings), code/
+#   ${TDC_DATA}/module-settings/voice  -> /config/shared  module.env from the Dashboard and gateway
+#                                                         (read-write: the runner writes only update.json
+#                                                         and version.json, never module.env)
 #
 # Keys never go in the image or the YAML: MODULE_SECRET, GATEWAY_KEY and
 # ANTHROPIC_API_KEY arrive in /config/shared/module.env.

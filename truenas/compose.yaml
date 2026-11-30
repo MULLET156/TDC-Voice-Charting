@@ -2,7 +2,7 @@
 # Practices install the whole suite with tdc-office.yaml from TDC-Office-Installer (INSTALL.md).
 #
 # TrueNAS SCALE: Apps -> Discover Apps -> (⋮) Install via YAML. Change /mnt/POOL/apps/tdc-office
-# to your TDC_DATA folder. The Dashboard writes modules/voice/module.env (module secret,
+# to your TDC_DATA folder. The Dashboard and gateway write module-settings/voice/module.env (module secret,
 # gateway key, Anthropic key); nobody edits it by hand.
 services:
   tdc-voice:
@@ -20,4 +20,4 @@ services:
       # UPDATE_PIN: "0.2.0"  # uncomment to stay on one version (wins over the Dashboard)
     volumes:
       - /mnt/POOL/apps/tdc-office/voice:/config
-      - /mnt/POOL/apps/tdc-office/modules/voice:/config/shared:ro
+      - /mnt/POOL/apps/tdc-office/module-settings/voice:/config/shared

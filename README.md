@@ -28,7 +28,7 @@ Nothing is ever signed. Sign notes and plans in Open Dental as usual.
 
 Wispr Flow types into whatever box has focus, so there's nothing to connect: the dictation box is selected when the page opens. Typing works too.
 
-- Before real patients: sign Wispr Flow's **HIPAA BAA** (it locks Privacy Mode on). Android tablets need a team account with the admin-signed BAA.
+- Before real patients: sign Wispr Flow's **HIPAA BAA** (it locks Privacy Mode on). Android tablets need a team account with the admin-signed BAA. (Anthropic's BAA for the Claude drafting is in place.)
 - **Add these words to Wispr Flow's Dictionary** so they come out right:
 
   MOD · MO · DO · OL · DL · BWX · FMX · PA · Pano · CBCT · SRP · prophy · perio · RCT · endo · pulpotomy · buildup · onlay · veneer · Ti-base · abutment · osteotomy · CEREC · Cercon · KATANA · zirconia · e.max · Blue Sky Bio · lidocaine · articaine · Septocaine · carpule · epi · Gluma · RMGI · Fuji · Vitrebond
@@ -67,11 +67,11 @@ The demo gateway forgets everything when you close it.
 
 Voice Charting is part of the one-file install, `tdc-office.yaml`, from **TDC-Office-Installer** (see its INSTALL.md). It runs as the image `ghcr.io/mullet156/tdc-voice-charting`, listening only on `127.0.0.1:3103`, where only the Dashboard reaches it. To run it alone while building, use [truenas/compose.yaml](truenas/compose.yaml).
 
-**Keys are entered in the Dashboard, never in a file:**
-- **Module secret** and **gateway key**: Dashboard → Settings → Modules.
+**Keys are never typed into a file:**
+- **Module secret** and **gateway key**: added automatically when Voice Charting is switched on in Dashboard → Settings → Modules (the Dashboard makes the secret, the gateway the key).
 - **Anthropic key**: Dashboard → Settings → Connections.
 
-The Dashboard writes them to `module.env` in the module's shared folder. Voice Charting checks that file every 30 seconds, so a new or changed key works without a restart. Its **Settings** page shows which keys are set (never the keys themselves).
+They land in `module.env` in the module's settings folder (`module-settings/voice` in the office data folder). Voice Charting checks that file every 30 seconds, so a new or changed key works without a restart. Its **Settings** page shows which keys are set (never the keys themselves).
 
 **Updates:** every night at 3 am it installs a newer release from GitHub. The release is checked before use, and if it doesn't start, Voice Charting goes back to the version that was working. You can also **Update now**, **Roll back**, turn automatic updates off, or stay on one version from the Dashboard. `AUTO_UPDATE` or `UPDATE_PIN` in the YAML win over the Dashboard.
 
