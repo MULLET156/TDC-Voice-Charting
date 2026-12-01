@@ -170,13 +170,13 @@ const PLAN_ANSWER = {
   draft: { items: [{ proc_code: 'D2740', tooth: '30', priority: '2' }, { proc_code: 'd2393', tooth: '3', surfaces: 'm o d', priority: '2' }], warnings: [] },
 };
 
-async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLAN_ANSWER), stage = 'design', demoOnly, writePatNums = [8133] } = {}) {
+async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLAN_ANSWER), stage = 'design', demoOnly, writePatNums = [8133], od: givenOd, today = () => TODAY } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-test-'));
   const logs = [];
-  const od = createOd({ url: 'http://127.0.0.1:8787', key: GW_KEY, fetch: gateway.fetch });
+  const od = givenOd || createOd({ url: 'http://127.0.0.1:8787', key: GW_KEY, fetch: gateway.fetch });
   const app = createApp({
     secret: SECRET, stage, demoOnly, od, claude: createClaude({ apiKey: 'sk-test-not-real', fetch: claude.fetch }),
-    store: createStore({ dir }), writePatNums, log: (l) => logs.push(l), today: () => TODAY,
+    store: createStore({ dir }), writePatNums, log: (l) => logs.push(l), today,
   });
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
   await app.checkStage();
@@ -216,6 +216,24 @@ async function makeDraft(t, { who, patNum = 8133, kind = 'plan', dictation = 'Cr
   return r.location.split('/').pop();
 }
 
+/** The draft page's plan form as sent back, plus `extra` fields. */
+function editForm(html, extra = {}) {
+  const { version, ids } = formState(html);
+  const f = new URLSearchParams({ version });
+  for (const { i, id } of ids) {
+    f.set(`l${i}.id`, id);
+    for (const k of ['procCode', 'tooth', 'surfaces', 'toothRange', 'note']) {
+      const m = html.match(new RegExp(`name="l${i}\\.${k}" value="([^"]*)"`));
+      if (m) f.set(`l${i}.${k}`, m[1]);
+    }
+    const sel = html.match(new RegExp(`name="l${i}\\.priorityDefNum"[^>]*>([\\s\\S]*?)</select>`));
+    if (sel) { const s = sel[1].match(/value="(\d+)" selected/); f.set(`l${i}.priorityDefNum`, s ? s[1] : '0'); }
+  }
+  f.set('target', 'none');
+  for (const [k, v] of Object.entries(extra)) f.set(k, v);
+  return f;
+}
+
 /** Read the hidden version and line ids from a draft page. */
 function formState(html) {
   const version = (html.match(/name="version" value="(\d+)"/) || [])[1];
@@ -223,4 +241,4 @@ function formState(html) {
   return { version, ids };
 }
 
-module.exports = { SECRET, GW_KEY, TODAY, fakeGateway, fakeClaude, PLAN_ANSWER, startApp, makeDraft, formState, jsonResponse };
+module.exports = { SECRET, GW_KEY, TODAY, fakeGateway, fakeClaude, PLAN_ANSWER, startApp, makeDraft, formState, editForm, jsonResponse };

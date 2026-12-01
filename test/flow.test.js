@@ -6,24 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { startApp, makeDraft, formState, fakeGateway, fakeClaude, PLAN_ANSWER } = require('./helpers');
-
-function editForm(html, extra = {}) {
-  const { version, ids } = formState(html);
-  const f = new URLSearchParams({ version });
-  for (const { i, id } of ids) {
-    f.set(`l${i}.id`, id);
-    for (const k of ['procCode', 'tooth', 'surfaces', 'toothRange', 'note']) {
-      const m = html.match(new RegExp(`name="l${i}\\.${k}" value="([^"]*)"`));
-      if (m) f.set(`l${i}.${k}`, m[1]);
-    }
-    const sel = html.match(new RegExp(`name="l${i}\\.priorityDefNum"[^>]*>([\\s\\S]*?)</select>`));
-    if (sel) { const s = sel[1].match(/value="(\d+)" selected/); f.set(`l${i}.priorityDefNum`, s ? s[1] : '0'); }
-  }
-  f.set('target', 'none');
-  for (const [k, v] of Object.entries(extra)) f.set(k, v);
-  return f;
-}
+const { startApp, makeDraft, formState, editForm, fakeGateway, fakeClaude, PLAN_ANSWER } = require('./helpers');
 
 test('patient search finds by last name, "Last, First" and number', async () => {
   const t = await startApp();

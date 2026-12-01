@@ -17,3 +17,29 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
+
+  # Against the shared demo Open Dental (opendental-claude `npm run demo`): real gateway, invented practice.
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: MULLET156/opendental-claude
+          ref: v0.27.0
+          path: opendental-claude
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Start the demo Open Dental and the gateway
+        run: |
+          cd opendental-claude
+          nohup node scripts/demo.js --fresh --quiet > ../demo.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8787/health && break; sleep 1; done
+      - name: Voice Charting against the demo
+        env:
+          VOICE_DEMO_GATEWAY: http://127.0.0.1:8787
+          TDC_DEMO_ONLY: "on"
+        run: node --test test/demo.test.js
+      - if: failure()
+        run: tail -50 demo.log

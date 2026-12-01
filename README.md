@@ -59,32 +59,34 @@ In the office install (`tdc-office.yaml`), choose **"Try it with the demo databa
 3. Open **Voice Charting**, find any demo patient, and dictate a plan ("Crown on thirty, MOD composite on three, phase two"). Tap **Draft**, check it, then **Confirm**. On demo data Confirm works for every patient, so you can try the whole flow. **Reset demo data** in the Dashboard puts it back.
 4. When you switch to your real Open Dental, Confirm writes only to **PatNum 8133** until you change `WRITE_PATNUMS`.
 
-## How to test on your Windows computer (fake data)
+## How to test on your Windows computer (demo Open Dental)
 
-(For building. This uses the old demo gateway until the Connector's shared demo Open Dental replaces it.)
+(For building. This uses the shared **demo Open Dental**: an invented practice behind the real gateway.)
 
 You need **Node.js 20 or newer** (type `node -v` in a terminal; get it from nodejs.org). Three things run side by side, each in its own window.
 
-1. **The demo gateway (fake patients).** Download [opendental-claude](https://github.com/MULLET156/opendental-claude) (Code → Download ZIP → Extract All) and double-click **start-demo.cmd**. Leave the window open.
+1. **The demo Open Dental and the gateway.** Download [opendental-claude](https://github.com/MULLET156/opendental-claude) (Code → Download ZIP → Extract All) and double-click **start-demo.cmd** (or `npm run demo`). Leave the window open. It serves invented patients at `http://127.0.0.1:8787`.
 2. **The Dashboard.** In your TDC-Dental-Dashboard folder, double-click **start.cmd** and log in.
    Go to **Settings → Modules → Add a module**: id `voice`, name `Voice Charting`, address `http://127.0.0.1:3103`, leave Secret empty, **Add module**. Copy the secret it shows.
 3. **This module.** Download this repository the same way. In its folder, copy `.env.example` to `.env` and open `.env` in Notepad:
    - `TDC_DEMO_ONLY=on` (already there: only ever the demo)
    - `MODULE_SECRET=` paste the secret from step 2
-   - `GATEWAY_KEY=odg_test_voice_key_0003` (the demo gateway's test key; fake data only)
+   - `GATEWAY_KEY=odg_test_voice_key_0003` (the published test key; demo data only)
    - `ANTHROPIC_API_KEY=` your Anthropic key
 
    Save, then double-click **start.cmd**. It should say `Open Dental: the demo database.`
 4. In the Dashboard, open **Voice Charting**:
-   - Type `Apple` and tap **Find**, then **Choose** next to Dana Applewood.
+   - Type a letter such as `a` and tap **Find**, then **Choose** one of the invented patients.
    - Leave **Treatment plan** selected, click in the big box and dictate (or type): *"Crown on thirty, MOD composite on three, phase two. Four bitewings."*
    - Tap **Draft**. Check the three lines: D2740 #30, D2393 #3 MOD, D0274, priority 2.
    - Tap **Confirm and write to Open Dental**. You'll see each line with **Read back** and its fee.
-5. Try a note: **New dictation**, pick a patient with procedures completed today, choose **Note**, dictate *"Two carp lido with epi, tolerated well"*, Draft, then Confirm. It shows **Group note … Unsigned**.
+5. Try a note: **New dictation**, pick a patient, choose **Note** and **Auto Notes**, dictate *"Crown prep on thirty, temp with TempBond"*, Draft. Fill in the ___(Shade) blank, choose **Addendum** (or a group note if the patient has work completed today), then Confirm. It shows **Unsigned**.
 6. Try an assistant: in the Dashboard add a staff member with only the **assistant** role, log in as them, and make a draft. There's no Confirm button; the draft waits under **Waiting for Confirm** for a doctor.
 7. On the Dashboard home page you'll see the **My drafts waiting** and **Unsigned notes** tiles.
 
-The demo gateway forgets everything when you close it.
+The demo keeps what you write until you start it with `npm run demo -- --fresh`.
+
+**Automatic tests against the demo:** with the demo running, `set VOICE_DEMO_GATEWAY=http://127.0.0.1:8787` then `npm test` also runs `test/demo.test.js`. CI does this on every pull request.
 
 ## In the office (Docker on TrueNAS)
 
