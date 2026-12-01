@@ -44,3 +44,27 @@ test('demo Open Dental: Confirm plans a crown for an invented patient and reads 
     assert.ok((planned.results || []).some((p) => (p.procCode || p.ProcCode) === 'D2740' && String(p.ToothNum) === '30'), 'D2740 #30 planned');
   } finally { await t.close(); }
 });
+
+test('demo Open Dental: default notes and Auto Notes for notes; a note from an Auto Note is written as an addendum', { skip }, async () => {
+  const { runClaudeTool } = require('../lib/drafting');
+  const { formState } = require('./helpers');
+  const od = demoOd();
+  const d = await runClaudeTool(od, 0, localToday(), 'get_default_notes', { codes: ['D2740', 'D2391'] });
+  assert.ok(d.default_notes.every((n) => n.default_note), 'demo codes have default notes');
+  assert.ok((await od.autoNotes()).length >= 3);
+  const patient = (await od.searchPatients('a'))[0];
+  const done = ((await od.read('od_get_procedures', { pat_num: patient.PatNum, status: 'C', max_rows: 50 })).results || []).find((p) => (p.procCode || p.ProcCode) !== '~GRP~');
+  assert.ok(done, 'the invented patient has a completed procedure');
+  const claude = fakeClaude(() => ({ draft: { note_text: 'Crown prep #30. Shade ___(Shade). Temp cemented with TempBond.', started_from: 'auto_note', template_names: ['Crown prep'], warnings: [] } }));
+  const t = await startApp({ od, claude, demoOnly: true, today: localToday });
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor, patNum: patient.PatNum, kind: 'note', dictation: 'crown prep thirty temp tempbond', noteStart: 'autonote' });
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /Started from: Auto Note · Crown prep/);
+    const text = `Crown prep #30. Shade A2. Temp cemented with TempBond. (test ${Date.now()})`;
+    const c = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: new URLSearchParams({ version: formState(page.text).version, noteText: text, noteType: 'addendum', addendumProc: String(done.ProcNum), action: 'confirm' }) });
+    assert.match(c.location || '', /\/done\//, 'confirmed');
+    const notes = await od.read('od_get_procedure_notes', { pat_num: patient.PatNum, proc_num: done.ProcNum });
+    assert.ok(JSON.stringify(notes.results || notes).includes(text.slice(-20)), 'note read back');
+  } finally { await t.close(); }
+});
