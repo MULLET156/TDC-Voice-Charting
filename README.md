@@ -126,3 +126,7 @@ A built-in microphone button using **Whisper on the office server** (`127.0.0.1:
 ## For developers
 
 `npm test` runs the tests (made-up data only). No npm dependencies. Open Dental code is the shared `core/` from opendental-claude in `vendor/opendental-core/` (don't edit; update with `node scripts/sync-core.js <version>`). See [CLAUDE.md](CLAUDE.md).
+
+## License
+
+Copyright © 2026 Ryan A. Millet. **All rights reserved.** The code is public so it can be read, but it may not be copied, changed, sold or used without written permission. See [LICENSE](LICENSE).
