@@ -1,8 +1,8 @@
 # Voice Charting on its own, while it's being built (CONTRACT §10).
 # Practices install the whole suite with tdc-office.yaml from TDC-Office-Installer (INSTALL.md).
 #
-# TrueNAS SCALE: Apps -> Discover Apps -> (⋮) Install via YAML. Change /mnt/POOL/tdc-office
-# to your TDC_DATA folder (at TDC: /mnt/<pool>/tdc-office, PLAN.md "The data folder"). The Dashboard and gateway write module-settings/voice/module.env (module secret,
+# TrueNAS SCALE: Apps -> Discover Apps -> (⋮) Install via YAML. Change /mnt/POOL/dental-office-suite
+# to your TDC_DATA folder (at TDC: /mnt/<pool>/dental-office-suite, PLAN.md "The data folder"). The Dashboard and gateway write module-settings/voice/module.env (module secret,
 # gateway key, Anthropic key); nobody edits it by hand.
 services:
   tdc-voice:
@@ -18,5 +18,5 @@ services:
       # AUTO_UPDATE: "off"   # uncomment to turn nightly updates off here (wins over the Dashboard)
       # UPDATE_PIN: "0.2.0"  # uncomment to stay on one version (wins over the Dashboard)
     volumes:
-      - /mnt/POOL/tdc-office/voice:/config
-      - /mnt/POOL/tdc-office/module-settings/voice:/config/shared
+      - /mnt/POOL/dental-office-suite/voice:/config
+      - /mnt/POOL/dental-office-suite/module-settings/voice:/config/shared

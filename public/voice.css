@@ -77,3 +77,6 @@
 /* Note starting point on the dictation page (layout only). */
 .tdc-notestart { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
 .tdc-notestart[hidden] { display: none; }
+
+/* Wide tables scroll inside their card on phones instead of the whole page. */
+.tdc-table-wrap { overflow-x: auto; max-width: 100%; }
