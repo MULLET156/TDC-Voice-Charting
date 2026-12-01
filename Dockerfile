@@ -23,7 +23,8 @@ COPY vendor ./vendor
 COPY scripts ./scripts
 # AUTO_UPDATE and UPDATE_PIN are left unset on purpose: set in the YAML they win,
 # otherwise the Dashboard's update.json decides (CONTRACT §10).
-ENV NODE_ENV=production TDC_CONFIG_DIR=/config TDC_STAGE=live HOST=127.0.0.1 PORT=3103 \
+# TDC_DEMO_ONLY is left unset: in the office the module works with demo or real Open Dental (CONTRACT §1).
+ENV NODE_ENV=production TDC_CONFIG_DIR=/config HOST=127.0.0.1 PORT=3103 \
     WRITE_PATNUMS=8133 UPDATE_HOUR=3
 # TrueNAS's "apps" user; it must own the /config folder.
 USER 568:568

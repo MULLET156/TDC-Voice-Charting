@@ -154,7 +154,10 @@ test('live stage with real Open Dental: a draft for another patient is not writt
 test('server.js --check: good and bad settings', () => {
   const { spawnSync } = require('node:child_process');
   const run = (env) => spawnSync(process.execPath, [path.join(__dirname, '..', 'server.js'), '--check'], { encoding: 'utf8', env: { PATH: process.env.PATH, ...env } });
-  assert.equal(run({ TDC_STAGE: 'live', DATA_DIR: os.tmpdir() }).status, 0);
+  assert.equal(run({ DATA_DIR: os.tmpdir() }).status, 0, 'office: nothing to set');
+  assert.match(run({ TDC_DEMO_ONLY: 'on', DATA_DIR: os.tmpdir() }).stdout, /demo only/);
+  assert.match(run({ TDC_STAGE: 'design', DATA_DIR: os.tmpdir() }).stdout, /demo only/, 'retired TDC_STAGE still accepted');
+  assert.equal(run({ TDC_DEMO_ONLY: 'maybe' }).status, 1);
   assert.equal(run({ TDC_STAGE: 'nope' }).status, 1);
   assert.match(run({ TDC_STAGE: 'live', HOST: '0.0.0.0' }).stderr, /HOST must be 127\.0\.0\.1/);
   assert.match(run({ TDC_STAGE: 'live', WRITE_PATNUMS: 'x' }).stderr, /WRITE_PATNUMS/);

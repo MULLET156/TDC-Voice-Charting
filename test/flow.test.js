@@ -128,8 +128,8 @@ test('a new named plan is created once and the lines are put on it', async () =>
   } finally { await t.close(); }
 });
 
-test('design stage with the demo database: Confirm writes only to PatNum 8133', async () => {
-  const t = await startApp({ gateway: fakeGateway({ stage: 'design', fake: false }) });
+test("the practice's real Open Dental: Confirm writes only to PatNum 8133", async () => {
+  const t = await startApp({ demoOnly: false, gateway: fakeGateway({ stage: 'live', fake: false, opendental: 'real' }) });
   try {
     const id = await makeDraft(t, { who: t.as.doctor, patNum: 101 });
     const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
@@ -147,7 +147,48 @@ test('design stage with the demo database: Confirm writes only to PatNum 8133', 
   } finally { await t.close(); }
 });
 
-test('gateway not in the design stage: patient pages pause, nothing is read', async () => {
+test('the demo Open Dental in the office: Confirm works for any demo patient', async () => {
+  const t = await startApp({ demoOnly: false, gateway: fakeGateway({ stage: 'design', fake: false, opendental: 'demo' }) });
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor, patNum: 101 });
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.ok(!/writes go only to the test patient/.test(page.text));
+    const r = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: editForm(page.text, { action: 'confirm' }) });
+    assert.match(r.location, /done/);
+    assert.equal(t.gateway.procs.filter((p) => p.PatNum === 101 && p.ProcStatus === 'TP').length, 2);
+  } finally { await t.close(); }
+});
+
+test('TDC_DEMO_ONLY=on and the gateway says real: patient pages are off, nothing is read or written', async () => {
+  const g = fakeGateway({ stage: 'live', fake: false, opendental: 'real' });
+  const t = await startApp({ demoOnly: true, gateway: g });
+  try {
+    const r = await t.request('GET', '/?q=Apple', t.as.doctor);
+    assert.equal(r.status, 503);
+    assert.match(r.text, /test setup can never touch real patients/);
+    assert.ok(!g.calls.some((c) => c.path.includes('/patients')));
+    assert.equal((await t.request('POST', '/draft', { ...t.as.doctor, body: { pat: '8133', kind: 'plan', dictation: 'x' } })).status, 503);
+    assert.equal(g.writes().length, 0);
+  } finally { await t.close(); }
+});
+
+test('Open Dental not connected yet ("not-set"): pages say where to connect it', async () => {
+  const g = fakeGateway({ stage: 'live', fake: false, opendental: 'not-set' });
+  const t = await startApp({ demoOnly: false, gateway: g });
+  try {
+    const r = await t.request('GET', '/', t.as.doctor);
+    assert.equal(r.status, 503);
+    assert.match(r.text, /Settings → Connections/);
+    g.health.opendental = 'demo';
+    await t.app.checkStage();
+    assert.equal((await t.request('GET', '/', t.as.doctor)).status, 200);
+    const s = await t.request('GET', '/settings', t.as.owner);
+    assert.match(s.text, /Demo database/);
+    assert.match(s.text, /Any patient \(demo data\)/);
+  } finally { await t.close(); }
+});
+
+test('old gateway (switch-over): TDC_STAGE=design and stage live means real, so pages pause', async () => {
   const g = fakeGateway({ stage: 'live', fake: false });
   const t = await startApp({ gateway: g });
   try {

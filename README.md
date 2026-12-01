@@ -19,8 +19,8 @@ Nothing is ever signed. Sign notes and plans in Open Dental as usual.
 - **Who can Confirm:** doctor, hygienist, owner. Assistants can make and edit drafts; they wait in **Waiting for Confirm**.
 - **Read-back:** every line is read back from Open Dental after writing. If anything doesn't match, the line says "Check in Open Dental".
 - **No double writes:** if Open Dental stops part-way, the lines already written turn green and are never written again when you Confirm the rest.
-- **Test patient only, for now:** with the office's real Open Dental, Confirm writes only to **PatNum 8133** (Ryan A. Millet). Other patients can be drafted but not confirmed, until Ryan sets `WRITE_PATNUMS` to `all` after testing. With the fake demo gateway, any made-up patient can be written.
-- **Stage check:** every 5 minutes the module asks the gateway which stage it's in. If it isn't the same as `TDC_STAGE`, patient pages stop ("Voice Charting is paused"). Until the gateway key is set, pages also pause.
+- **Test patient only, for now:** with the practice's real Open Dental, Confirm writes only to **PatNum 8133** (Ryan A. Millet). Other patients can be drafted but not confirmed, until Ryan sets `WRITE_PATNUMS` to `all` after testing. With the demo Open Dental, any invented patient can be written.
+- **Demo or real:** every 5 minutes the module asks the gateway whether it's connected to the shared **demo Open Dental** or the practice's real one (the Dashboard shows a **Demo data** badge for the demo). On demo data, Confirm can write to any invented patient so you can try everything. On a laptop or in tests (`TDC_DEMO_ONLY=on`), patient pages switch off if the gateway is ever connected to real data. If no Open Dental is connected yet, pages say where to connect it.
 - **The dictation isn't kept.** It goes to Claude and is dropped. Only the draft is kept, and only until Confirm or Discard (drafts nobody confirms are deleted after 3 days). History keeps who dictated, who confirmed, the patient number and codes, never the note text.
 - **No browser speech recognition.** Chrome's built-in one sends audio to Google without a BAA, so it's never used. Spell-check is off in the dictation box for the same reason.
 
@@ -39,7 +39,18 @@ Wispr Flow types into whatever box has focus, so there's nothing to connect: the
 
 Claude already understands dictation as people say it: "crown on thirty", "MOD composite on three", "bitewings", "phase two", tooth numbers as words, surfaces as letters. Anything it keeps getting wrong goes in **Settings → Office words**.
 
+## How to try it with the demo database (easiest)
+
+In the office install (`tdc-office.yaml`), choose **"Try it with the demo database"** in the setup wizard, or Settings → Connections → Demo database. The Dashboard shows a **Demo data** badge.
+
+1. Dashboard → Settings → Modules: switch **Voice Charting** on. Its keys arrive by themselves.
+2. Dashboard → Settings → Connections: enter the **Anthropic key**.
+3. Open **Voice Charting**, find any demo patient, and dictate a plan ("Crown on thirty, MOD composite on three, phase two"). Tap **Draft**, check it, then **Confirm**. On demo data Confirm works for every patient, so you can try the whole flow. **Reset demo data** in the Dashboard puts it back.
+4. When you switch to your real Open Dental, Confirm writes only to **PatNum 8133** until you change `WRITE_PATNUMS`.
+
 ## How to test on your Windows computer (fake data)
+
+(For building. This uses the old demo gateway until the Connector's shared demo Open Dental replaces it.)
 
 You need **Node.js 20 or newer** (type `node -v` in a terminal; get it from nodejs.org). Three things run side by side, each in its own window.
 
@@ -47,11 +58,12 @@ You need **Node.js 20 or newer** (type `node -v` in a terminal; get it from node
 2. **The Dashboard.** In your TDC-Dental-Dashboard folder, double-click **start.cmd** and log in.
    Go to **Settings → Modules → Add a module**: id `voice`, name `Voice Charting`, address `http://127.0.0.1:3103`, leave Secret empty, **Add module**. Copy the secret it shows.
 3. **This module.** Download this repository the same way. In its folder, copy `.env.example` to `.env` and open `.env` in Notepad:
+   - `TDC_DEMO_ONLY=on` (already there: only ever the demo)
    - `MODULE_SECRET=` paste the secret from step 2
    - `GATEWAY_KEY=odg_test_voice_key_0003` (the demo gateway's test key; fake data only)
    - `ANTHROPIC_API_KEY=` your Anthropic key
 
-   Save, then double-click **start.cmd**. It should say `Gateway stage OK (demo gateway with fake data)`.
+   Save, then double-click **start.cmd**. It should say `Open Dental: the demo database.`
 4. In the Dashboard, open **Voice Charting**:
    - Type `Apple` and tap **Find**, then **Choose** next to Dana Applewood.
    - Leave **Treatment plan** selected, click in the big box and dictate (or type): *"Crown on thirty, MOD composite on three, phase two. Four bitewings."*
@@ -81,7 +93,7 @@ In the office these come from the YAML; keys from the Dashboard. On a laptop, pu
 
 | Name | What |
 |---|---|
-| `TDC_STAGE` | `design` (laptop, fake data) or `live` (office) |
+| `TDC_DEMO_ONLY` | `on` on a laptop or in tests (only ever the demo Open Dental). Left out in the office. (`TDC_STAGE=design` still works for now.) |
 | `PORT` | `3103` |
 | `MODULE_SECRET`, `GATEWAY_KEY`, `ANTHROPIC_API_KEY` | Laptop only: in the office they come from the Dashboard |
 | `GATEWAY_URL` | Default `http://127.0.0.1:8787` |
