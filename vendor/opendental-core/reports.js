@@ -670,7 +670,7 @@ ORDER BY t.LName, t.FName, t.PatNum LIMIT ${cap(p.limit)}`,
     description:
       "One day's appointments (scheduled and complete; broken too with include_broken=true) with patient, provider, hygienist, operatory, confirmation, length and procedures.",
     params: { date: { type: "date", required: true }, provider: { type: "id" }, op: { type: "id" }, include_broken: { type: enumType("true", "false"), default: "false" } },
-    columns: ["AptNum", "AptDateTime", "Time", "Minutes", "Status", "PatNum", "LName", "FName", "Preferred", "Age", "ProvNum", "Provider", "Hygienist", "OpNum", "OpName", "OpOrder", "IsHygiene", "IsNewPatient", "Confirmed", "Procedures", "ProcDescript", "ScheduledFee"],
+    columns: ["AptNum", "AptDateTime", "Time", "Minutes", "Status", "PatNum", "LName", "FName", "Preferred", "Age", "ProvNum", "Provider", "ProvHyg", "Hygienist", "OpNum", "OpName", "OpOrder", "IsHygiene", "IsNewPatient", "Confirmed", "Procedures", "ProcDescript", "ScheduledFee"],
     sql: (p) => `SELECT a.AptNum, a.AptDateTime, LENGTH(a.Pattern) * 5 AS Minutes, a.AptStatus, a.PatNum, p.LName, p.FName, p.Preferred,
   IF(p.Birthdate < '1880-01-01', NULL, TIMESTAMPDIFF(YEAR, p.Birthdate, DATE(a.AptDateTime))) AS Age,
   a.ProvNum, pr.Abbr AS Provider, a.ProvHyg, ph.Abbr AS Hygienist, a.Op AS OpNum, o.OpName, o.ItemOrder AS OpOrder, a.ProcDescript, a.IsHygiene, a.IsNewPatient,
@@ -701,6 +701,8 @@ ORDER BY a.AptDateTime, o.ItemOrder, a.AptNum`,
         Age: r.Age === null || r.Age === undefined || r.Age === "" ? null : Number(r.Age),
         OpOrder: r.OpOrder === null || r.OpOrder === undefined ? null : Number(r.OpOrder),
         ScheduledFee: Number(r.ScheduledFee || 0),
+        ProvNum: Number(r.ProvNum || 0),
+        ProvHyg: Number(r.ProvHyg || 0),
       })),
   },
 
@@ -770,6 +772,19 @@ ORDER BY pl.ProcDate, pl.ProcNum LIMIT ${cap(p.limit)}`;
       p.count_only === "true"
         ? rows.map((r) => ({ UnsignedNotes: Number(r.UnsignedNotes || 0) }))
         : rows.map((r) => ({ ...r, ProcDate: dateOnly(r.ProcDate), NoteEntered: String(r.NoteEntered || "").replace("T", " ").slice(0, 19) })),
+  },
+
+  tooth_numbering: {
+    category: "chart",
+    description: "The office's tooth-numbering system (Open Dental preference UseInternationalToothNumbers): universal, fdi, haderup or palmer. Only that one setting.",
+    params: {},
+    columns: ["System", "Value"],
+    sql: () => `SELECT p.ValueString AS Value FROM preference p WHERE p.PrefName = 'UseInternationalToothNumbers'`,
+    post: (rows) => {
+      const v = rows.length ? String(rows[0].Value ?? "0").trim() : "0";
+      const system = { 0: "universal", 1: "fdi", 2: "haderup", 3: "palmer" }[v] || "universal";
+      return [{ System: system, Value: Number(v) || 0 }];
+    },
   },
 
   operatories: {

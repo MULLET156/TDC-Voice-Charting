@@ -27,12 +27,22 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       { PatNum: 102, LName: 'Applegate', FName: 'Sam', Preferred: 'Sammy', Birthdate: '1975-03-04', PatStatus: 'Patient' },
       { PatNum: 8133, LName: 'Testpatient', FName: 'Rae', Preferred: '', Birthdate: '1990-05-06', PatStatus: 'Patient' },
     ],
+    autoNotes: [
+      { AutoNoteNum: 1, AutoNoteName: 'Crown prep', MainText: 'Crown prep #[Prompt:"Tooth"]. Shade [Prompt:"Shade"]. Temp cemented with [Prompt:"Temp cement"].', Category: 0 },
+      { AutoNoteNum: 2, AutoNoteName: 'Adult prophy', MainText: 'Adult prophy. Home care: [Prompt:"Home care"].', Category: 0 },
+    ],
+    autoNoteControls: [
+      { AutoNoteControlNum: 1, Descript: 'Tooth', ControlType: 'Text', ControlLabel: 'Tooth', ControlOptions: '' },
+      { AutoNoteControlNum: 2, Descript: 'Shade', ControlType: 'OneResponse', ControlLabel: 'Shade', ControlOptions: 'A1\r\nA2\r\nA3' },
+      { AutoNoteControlNum: 3, Descript: 'Temp cement', ControlType: 'OneResponse', ControlLabel: 'Temp cement', ControlOptions: 'TempBond\r\nIntegrity' },
+      { AutoNoteControlNum: 4, Descript: 'Home care', ControlType: 'OneResponse', ControlLabel: 'Home care', ControlOptions: 'Good\r\nFair\r\nPoor' },
+    ],
     codes: [
-      { CodeNum: 1, ProcCode: 'D2740', Descript: 'crown - porcelain/ceramic', TreatArea: 'Tooth', Fee: 1200 },
+      { CodeNum: 1, ProcCode: 'D2740', Descript: 'crown - porcelain/ceramic', TreatArea: 'Tooth', Fee: 1200, DefaultNote: 'Crown seated. Shade ___. Cement: ___.' },
       { CodeNum: 2, ProcCode: 'D2393', Descript: 'resin-based composite - three surfaces, posterior', TreatArea: 'Surf', Fee: 250 },
       { CodeNum: 3, ProcCode: 'D0274', Descript: 'bitewings - four radiographic images', TreatArea: 'Mouth', Fee: 75 },
       { CodeNum: 4, ProcCode: 'D6010', Descript: 'surgical placement of implant body: endosteal implant', TreatArea: 'Tooth', Fee: 2000 },
-      { CodeNum: 5, ProcCode: 'D2391', Descript: 'resin-based composite - one surface, posterior', TreatArea: 'Surf', Fee: 150 },
+      { CodeNum: 5, ProcCode: 'D2391', Descript: 'resin-based composite - one surface, posterior', TreatArea: 'Surf', Fee: 150, DefaultNote: 'Composite placed. Shade ___. Occlusion checked.' },
       { CodeNum: 9, ProcCode: '~GRP~', Descript: 'Group Note', TreatArea: 'None', Fee: 0 },
     ],
     defs: [
@@ -82,6 +92,8 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       return x ? jsonResponse(200, { ...x, SSN: '000-00-0000' }) : jsonResponse(404, { error: { message: 'Patient not found' } });
     }
     if (p === '/procedurecodes') return jsonResponse(200, o.codes);
+    if (p === '/autonotes' && method === 'GET') return jsonResponse(200, o.autoNotes);
+    if (p === '/autonotecontrols' && method === 'GET') return jsonResponse(200, o.autoNoteControls);
     if (p === '/definitions') return jsonResponse(200, o.defs.filter((d) => !q.Category || String(d.Category) === q.Category));
     if (p === '/procedurelogs' && method === 'GET') {
       return jsonResponse(200, o.procs.filter((x) => (!q.PatNum || String(x.PatNum) === q.PatNum) && (!q.ProcStatus || x.ProcStatus === q.ProcStatus)).map(procOut));
@@ -198,8 +210,8 @@ async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLA
 }
 
 /** Make a draft as `who` for patNum and return its id. */
-async function makeDraft(t, { who, patNum = 8133, kind = 'plan', dictation = 'Crown on thirty, MOD composite on three, phase two.' }) {
-  const r = await t.request('POST', '/draft', { ...who, body: { pat: String(patNum), kind, dictation } });
+async function makeDraft(t, { who, patNum = 8133, kind = 'plan', dictation = 'Crown on thirty, MOD composite on three, phase two.', noteStart }) {
+  const r = await t.request('POST', '/draft', { ...who, body: { pat: String(patNum), kind, dictation, ...(noteStart ? { noteStart } : {}) } });
   if (r.status !== 303) throw new Error(`draft failed ${r.status}: ${r.text.slice(0, 500)}`);
   return r.location.split('/').pop();
 }

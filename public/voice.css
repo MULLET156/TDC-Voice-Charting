@@ -73,3 +73,7 @@
   .tdc-draft-actions .tdc-btn { flex: 1 1 100%; }
 }
 @media print { .tdc-dictate, .tdc-draft-actions { display: none; } }
+
+/* Note starting point on the dictation page (layout only). */
+.tdc-notestart { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.tdc-notestart[hidden] { display: none; }

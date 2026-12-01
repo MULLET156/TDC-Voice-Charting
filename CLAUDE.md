@@ -31,6 +31,7 @@ Module id `voice`, port 3103. **The only module that writes to Open Dental, so s
 
 ## Map
 - `server.js` start-up and settings (`--check`). `runner.js` + `lib/runner.js` Docker entry and updates. `lib/shared-config.js` module.env. `lib/app.js` routes, stage guard, tiles. `lib/pages.js` HTML.
+- `lib/templates.js` Auto Notes / default notes parsing, blanks `___(X)` (Confirm refuses a note with blanks). Notes start from `autonote` (default), `default`, `both` or `dictation`; history keeps only the source type, names and whether the text was edited.
 - `lib/drafting.js` Claude prompt, tools and draft clean-up. `lib/claude.js` Messages API with fetch. `lib/writer.js` Confirm.
 - `lib/od.js` gateway client + core tools. `lib/store.js` the module's own records. `lib/tdc-verify.js` copied from the Dashboard's hello module.
 - `test/` — `node --test`, fake gateway and fake Claude in `test/helpers.js`.

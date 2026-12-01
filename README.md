@@ -13,6 +13,17 @@ Dictate a treatment plan or a clinical note, check Claude's draft, then tap **Co
 
 Nothing is ever signed. Sign notes and plans in Open Dental as usual.
 
+**Notes from your Open Dental templates**
+
+A note can start from the office's own templates instead of a blank page. Choose under **Start the note from** on the dictation page (the usual choice is in Voice Charting → Settings):
+
+- **Auto Notes** (the default): Claude picks the Auto Note that fits what was dictated and fills in its prompts (shade, temp cement and so on).
+- **Procedure default notes**: Claude starts from the default notes of today's completed procedures and fills in their blanks.
+- **Either (Claude picks)**: Claude looks at both and uses the one that fits the visit better.
+- **Only the dictation**: no template.
+
+Anything the template asks for that wasn't dictated is left as a blank like `___(Shade)`. Confirm won't write until every blank is filled in or deleted. The draft shows what it started from. Settings → **Which notes work better** counts, for the last 90 days, how many notes from each kind were written, **used as drafted** (no changes) or discarded, so you can see which one works better. No note text is kept for this.
+
 ## Safety
 
 - **Only Confirm writes.** Drafting only reads. Claude gets reading tools only (patient, chart, treatment plans, procedure codes, priorities), and only for the patient you picked. It can never write.

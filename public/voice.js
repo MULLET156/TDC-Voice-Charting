@@ -29,6 +29,8 @@
         kindInput.value = b.getAttribute('data-kind');
         seg.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
         if (hint) hint.textContent = hint.getAttribute('data-hint-' + kindInput.value) || '';
+        var ns = document.getElementById('note-start');
+        if (ns) ns.hidden = kindInput.value !== 'note';
         if (box) box.focus();
       });
     });
