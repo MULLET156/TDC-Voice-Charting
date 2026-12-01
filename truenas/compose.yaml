@@ -13,7 +13,6 @@ services:
     user: "568:568" # TrueNAS's "apps" user; it must own both folders below
     environment:
       TZ: America/Los_Angeles # the Dashboard's Settings -> Office time zone takes over once set
-      TDC_STAGE: "live"
       PORT: "3103"
       WRITE_PATNUMS: "8133" # testing: Confirm writes only to the test patient. "all" when Ryan says so.
       # AUTO_UPDATE: "off"   # uncomment to turn nightly updates off here (wins over the Dashboard)

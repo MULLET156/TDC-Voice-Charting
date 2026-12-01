@@ -32,8 +32,13 @@ function fail(msg) {
 
 // ---- settings
 const problems = [];
-const stage = (env.TDC_STAGE || '').trim();
-if (stage !== 'design' && stage !== 'live') problems.push('TDC_STAGE must be "design" or "live". On a laptop, copy .env.example to .env and fill it in.');
+// CONTRACT §1: TDC_DEMO_ONLY=on on laptops, in tests and CI (only ever the demo Open Dental).
+// Unset in the office (demo or real). The retired TDC_STAGE is still accepted: design = on.
+const demoText = String(env.TDC_DEMO_ONLY || '').trim().toLowerCase();
+const stageText = String(env.TDC_STAGE || '').trim().toLowerCase();
+if (demoText && !['on', 'off'].includes(demoText)) problems.push('TDC_DEMO_ONLY must be "on" or left out.');
+if (stageText && !['design', 'live'].includes(stageText)) problems.push('TDC_STAGE (retired) must be "design" or "live"; use TDC_DEMO_ONLY=on instead.');
+const demoOnly = demoText ? demoText === 'on' : stageText === 'design';
 const port = Number(env.PORT || 3103);
 if (!Number.isInteger(port) || port < 1 || port > 65535) problems.push('PORT must be a number from 1 to 65535.');
 const host = env.HOST || '127.0.0.1';
@@ -49,7 +54,7 @@ for (const f of ['drafts.json', 'history.json', 'settings.json']) {
 
 if (process.argv.includes('--check')) {
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
-  console.log(`Settings OK (${stage} stage, port ${port}).`);
+  console.log(`Settings OK (${demoOnly ? 'demo only' : 'demo or real Open Dental'}, port ${port}).`);
   process.exit(0);
 }
 if (problems.length) fail(problems.join('\n'));
@@ -79,12 +84,12 @@ for (const [k, what] of [['MODULE_SECRET', 'the Dashboard can\'t open this modul
 }
 
 try {
-  app = createApp({ getSecret: () => settings.get('MODULE_SECRET'), stage, od, claude, store, writePatNums, settings });
+  app = createApp({ getSecret: () => settings.get('MODULE_SECRET'), demoOnly, od, claude, store, writePatNums, settings });
 } catch (e) { fail(e.message); }
 
 app.server.listen(port, host, async () => {
-  console.log(`Voice Charting listening on http://${host}:${port}/  (stage: ${stage}, writes: ${writePatNums === 'all' ? 'any patient' : `PatNum ${writePatNums.join(', ')} only (fake data: any)`})`);
+  console.log(`Voice Charting listening on http://${host}:${port}/  (${demoOnly ? 'TDC_DEMO_ONLY: demo Open Dental only' : 'demo or real Open Dental'}, writes on real data: ${writePatNums === 'all' ? 'any patient' : `PatNum ${writePatNums.join(', ')} only (fake data: any)`})`);
   await app.start();
-  console.log(app.state.paused ? `Paused: ${app.state.paused}` : `Gateway stage OK${app.state.gatewayFake ? ' (demo gateway with fake data)' : ''}.`);
+  console.log(app.state.paused ? `Paused: ${app.state.paused}` : `Open Dental: ${app.state.openDental === 'demo' ? 'the demo database' : 'the practice\'s own'}.`);
 });
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { app.stop(); settings.stop(); app.server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); });

@@ -19,9 +19,9 @@ function jsonResponse(status, body, headers = {}) {
 }
 
 /** A made-up dental office behind a fake gateway. */
-function fakeGateway({ stage = 'design', fake = true } = {}) {
+function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
   const o = {
-    health: { ok: true, version: 'test', stage, fake },
+    health: { ok: true, version: 'test', stage, fake, ...(opendental ? { opendental } : {}) },
     patients: [
       { PatNum: 101, LName: 'Applewood', FName: 'Dana', Preferred: '', Birthdate: '1980-01-02', PatStatus: 'Patient' },
       { PatNum: 102, LName: 'Applegate', FName: 'Sam', Preferred: 'Sammy', Birthdate: '1975-03-04', PatStatus: 'Patient' },
@@ -158,12 +158,12 @@ const PLAN_ANSWER = {
   draft: { items: [{ proc_code: 'D2740', tooth: '30', priority: '2' }, { proc_code: 'd2393', tooth: '3', surfaces: 'm o d', priority: '2' }], warnings: [] },
 };
 
-async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLAN_ANSWER), stage = 'design', writePatNums = [8133] } = {}) {
+async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLAN_ANSWER), stage = 'design', demoOnly, writePatNums = [8133] } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-test-'));
   const logs = [];
   const od = createOd({ url: 'http://127.0.0.1:8787', key: GW_KEY, fetch: gateway.fetch });
   const app = createApp({
-    secret: SECRET, stage, od, claude: createClaude({ apiKey: 'sk-test-not-real', fetch: claude.fetch }),
+    secret: SECRET, stage, demoOnly, od, claude: createClaude({ apiKey: 'sk-test-not-real', fetch: claude.fetch }),
     store: createStore({ dir }), writePatNums, log: (l) => logs.push(l), today: () => TODAY,
   });
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));

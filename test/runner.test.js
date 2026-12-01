@@ -66,7 +66,7 @@ async function setup(t, env = {}) {
   const port = await freePort();
   const runner = createRunner({
     configDir: dir,
-    env: { PATH: process.env.PATH, TDC_STAGE: 'design', PORT: String(port), GATEWAY_URL: 'http://127.0.0.1:9', UPDATE_API: gh.base, ...env },
+    env: { PATH: process.env.PATH, TDC_DEMO_ONLY: 'on', PORT: String(port), GATEWAY_URL: 'http://127.0.0.1:9', UPDATE_API: gh.base, ...env },
     startupMs: 20000, quiet: true,
   });
   t.after(() => runner.stop());
