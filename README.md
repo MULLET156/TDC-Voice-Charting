@@ -1,3 +1,5 @@
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
+
 # TDC Voice Charting
 
 Dictate a treatment plan or a clinical note, check Claude's draft, then tap **Confirm** to write it into Open Dental. Part of the TDC Office suite (the plan is in [TDC-Office-Plan](https://github.com/MULLET156/TDC-Office-Plan)).
