@@ -15,6 +15,8 @@ Dictate a treatment plan or a clinical note, check Claude's draft, then tap **Co
 
 Nothing is ever signed. Sign notes and plans in Open Dental as usual.
 
+**Switching between the demo and your Open Dental** needs no restart: when you switch in Dashboard → Settings → Connections, Voice Charting forgets everything it remembered from the old database and checks the new one within 30 seconds.
+
 **If Draft fails:** Voice Charting → Settings → **Test Claude** sends one short test message (no patient data) and shows Anthropic's own answer, for example that the account is out of credit.
 
 **Notes from your Open Dental templates**
