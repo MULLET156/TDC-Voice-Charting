@@ -170,12 +170,12 @@ const PLAN_ANSWER = {
   draft: { items: [{ proc_code: 'D2740', tooth: '30', priority: '2' }, { proc_code: 'd2393', tooth: '3', surfaces: 'm o d', priority: '2' }], warnings: [] },
 };
 
-async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLAN_ANSWER), stage = 'design', demoOnly, writePatNums = [8133], od: givenOd, today = () => TODAY } = {}) {
+async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLAN_ANSWER), stage = 'design', demoOnly, writePatNums = [8133], od: givenOd, today = () => TODAY, claudeClient } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-test-'));
   const logs = [];
   const od = givenOd || createOd({ url: 'http://127.0.0.1:8787', key: GW_KEY, fetch: gateway.fetch });
   const app = createApp({
-    secret: SECRET, stage, demoOnly, od, claude: createClaude({ apiKey: 'sk-test-not-real', fetch: claude.fetch }),
+    secret: SECRET, stage, demoOnly, od, claude: claudeClient || createClaude({ apiKey: 'sk-test-not-real', fetch: claude.fetch }),
     store: createStore({ dir }), writePatNums, log: (l) => logs.push(l), today,
   });
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
