@@ -43,3 +43,17 @@ jobs:
         run: node --test test/demo.test.js
       - if: failure()
         run: tail -50 demo.log
+
+  # The real Anthropic API with one invented dictation. Skipped when the ANTHROPIC_API_KEY secret isn't set (#15).
+  claude-live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: One draft through the real Claude API
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TDC_DEMO_ONLY: "on"
+        run: node --test test/claude-live.test.js

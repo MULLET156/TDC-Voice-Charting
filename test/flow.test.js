@@ -52,7 +52,7 @@ test('assistant drafts; Claude only gets read tools; nothing is written until Co
     // The drafts tile shows it for the assistant.
     const tile = (await t.request('GET', '/tiles/drafts', t.as.assistant)).json();
     assert.equal(tile.value, '1 waiting');
-    assert.match(tile.items[0].text, /Testpatient, R\. — plan, 2 lines/);
+    assert.match(tile.items[0].text, /R\. Testpatient — plan, 2 lines/);
   } finally { await t.close(); }
 });
 

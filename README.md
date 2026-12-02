@@ -15,6 +15,8 @@ Dictate a treatment plan or a clinical note, check Claude's draft, then tap **Co
 
 Nothing is ever signed. Sign notes and plans in Open Dental as usual.
 
+**If Draft fails:** Voice Charting → Settings → **Test Claude** sends one short test message (no patient data) and shows Anthropic's own answer, for example that the account is out of credit.
+
 **Notes from your Open Dental templates**
 
 A note can start from the office's own templates instead of a blank page. Choose under **Start the note from** on the dictation page (the usual choice is in Voice Charting → Settings):

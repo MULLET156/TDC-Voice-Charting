@@ -73,7 +73,7 @@ test('tiles are JSON with at most 8 items and module-relative links', async () =
       assert.ok(!/\d{3}-\d{3}-\d{4}|SSN|Birthdate/i.test(r.text), 'no phone numbers, birthdates or SSNs');
     }
     const u = (await t.request('GET', '/tiles/unsigned', t.as.doctor)).json();
-    assert.equal(u.value, '1 unsigned');
+    assert.equal(u.value, '1 unsigned (30 days)');
   } finally { await t.close(); }
 });
 
