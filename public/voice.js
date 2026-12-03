@@ -63,7 +63,10 @@
       var btn = document.getElementById('draft-btn');
       if (btn.disabled) { e.preventDefault(); return; }
       btn.disabled = true;
-      setStatus('draft-status', 'Claude is drafting… about 10–30 seconds.');
+      // Progress, so a few seconds never look frozen (#18).
+      setStatus('draft-status', 'Reading the chart…');
+      setTimeout(function () { setStatus('draft-status', 'Drafting…'); }, 1500);
+      setTimeout(function () { setStatus('draft-status', 'Still drafting… almost there.'); }, 12000);
     });
   }
 
