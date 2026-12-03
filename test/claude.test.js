@@ -76,3 +76,33 @@ test('Settings → Test Claude: one harmless request, shows whether it worked', 
     assert.match(r.text, /out of credit/);
   } finally { await t.close(); }
 });
+
+test('speed (#18): the chart is read before Claude starts, effort is low, and History shows seconds only', async () => {
+  const claude = fakeClaude(() => PLAN_ANSWER);
+  const t = await startApp({ claude });
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor });
+    const first = claude.requests[0].body;
+    assert.deepEqual(first.output_config, { effort: 'low' });
+    const msg = first.messages[0].content;
+    assert.match(msg, /<open_dental>/);
+    for (const k of ['"patient"', '"planned"', '"treatment_plans"', '"priorities"']) assert.ok(msg.includes(k), k);
+    assert.ok(msg.indexOf('<open_dental>') < msg.indexOf('<dictation>'));
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    const { formState, editForm } = require('./helpers');
+    await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: editForm(page.text, { action: 'confirm' }) });
+    const hist = await t.request('GET', '/history', t.as.doctor);
+    assert.match(hist.text, /Drafted in \d+(\.\d)? s/);
+    assert.ok(formState);
+  } finally { await t.close(); }
+});
+
+test('speed (#18): a note prefetches today\'s work and the Auto Notes with their text', async () => {
+  const claude = fakeClaude(() => ({ draft: { note_text: 'x', started_from: 'dictation', template_names: [], warnings: [] } }));
+  const t = await startApp({ claude });
+  try {
+    await makeDraft(t, { who: t.as.doctor, kind: 'note', dictation: 'crown prep thirty', noteStart: 'both' });
+    const msg = claude.requests[0].body.messages[0].content;
+    for (const k of ['"completed_today"', '"auto_notes"', 'Crown prep', '[Prompt:\\"Shade\\"]', '"default_notes"']) assert.ok(msg.includes(k), k);
+  } finally { await t.close(); }
+});
