@@ -17,6 +17,8 @@ Nothing is ever signed. Sign notes and plans in Open Dental as usual.
 
 **Switching between the demo and your Open Dental** needs no restart: when you switch in Dashboard → Settings → Connections, Voice Charting forgets everything it remembered from the old database and checks the new one within 30 seconds.
 
+**Real Claude check:** every change is also tested with one made-up dictation against the real Claude API (GitHub secret `ANTHROPIC_API_KEY`), so a change on Anthropic's side can't break Draft without anyone noticing.
+
 **If Draft fails:** Voice Charting → Settings → **Test Claude** sends one short test message (no patient data) and shows Anthropic's own answer, for example that the account is out of credit.
 
 **Notes from your Open Dental templates**
