@@ -38,7 +38,7 @@ Anything the template asks for that wasn't dictated is left as a blank like `___
 - **Who can Confirm:** doctor, hygienist, owner. Assistants can make and edit drafts; they wait in **Waiting for Confirm**.
 - **Read-back:** every line is read back from Open Dental after writing. If anything doesn't match, the line says "Check in Open Dental".
 - **No double writes:** if Open Dental stops part-way, the lines already written turn green and are never written again when you Confirm the rest.
-- **Test patient only, for now:** with the practice's real Open Dental, Confirm writes only to **PatNum 8133** (Ryan A. Millet). Other patients can be drafted but not confirmed, until Ryan sets `WRITE_PATNUMS` to `all` after testing. With the demo Open Dental, any invented patient can be written.
+- **Who Confirm can write to:** any patient (Ryan, 2026-12-02). To limit it, for example to the test patient **PatNum 8133** while trying a new change, set `WRITE_PATNUMS=8133`. On the demo database, any invented patient.
 - **Demo or real:** every 5 minutes the module asks the gateway whether it's connected to the shared **demo Open Dental** or the practice's real one (the Dashboard shows a **Demo data** badge for the demo). On demo data, Confirm can write to any invented patient so you can try everything. On a laptop or in tests (`TDC_DEMO_ONLY=on`), patient pages switch off if the gateway is ever connected to real data. If no Open Dental is connected yet, pages say where to connect it.
 - **The dictation isn't kept.** It goes to Claude and is dropped. Only the draft is kept, and only until Confirm or Discard (drafts nobody confirms are deleted after 3 days). History keeps who dictated, who confirmed, the patient number and codes, never the note text.
 - **No browser speech recognition.** Chrome's built-in one sends audio to Google without a BAA, so it's never used. Spell-check is off in the dictation box for the same reason.
@@ -65,7 +65,7 @@ In the office install (`tdc-office.yaml`), choose **"Try it with the demo databa
 1. Dashboard → Settings → Modules: switch **Voice Charting** on. Its keys arrive by themselves.
 2. Dashboard → Settings → Connections: enter the **Anthropic key**.
 3. Open **Voice Charting**, find any demo patient, and dictate a plan ("Crown on thirty, MOD composite on three, phase two"). Tap **Draft**, check it, then **Confirm**. On demo data Confirm works for every patient, so you can try the whole flow. **Reset demo data** in the Dashboard puts it back.
-4. When you switch to your real Open Dental, Confirm writes only to **PatNum 8133** until you change `WRITE_PATNUMS`.
+4. When you switch to your real Open Dental, Confirm writes to any patient (set `WRITE_PATNUMS=8133` to limit it to the test patient).
 
 ## How to test on your Windows computer (demo Open Dental)
 
@@ -118,7 +118,7 @@ In the office these come from the YAML; keys from the Dashboard. On a laptop, pu
 | `PORT` | `3103` |
 | `MODULE_SECRET`, `GATEWAY_KEY`, `ANTHROPIC_API_KEY` | Laptop only: in the office they come from the Dashboard |
 | `GATEWAY_URL` | Default `http://127.0.0.1:8787` |
-| `WRITE_PATNUMS` | The only patients Confirm writes to with real Open Dental (default `8133`; `all` after testing) |
+| `WRITE_PATNUMS` | Leave empty (or `all`) for any patient. Patient numbers, such as `8133`, limit Confirm to those patients on real Open Dental |
 | `DRAFT_HOURS` | Unconfirmed drafts are deleted after this many hours (default 72) |
 | `TZ` | Used until the Dashboard's Settings → Office time zone arrives |
 | `AUTO_UPDATE`, `UPDATE_PIN`, `UPDATE_HOUR` | Office only: nightly updates `on`/`off`, stay on a version, the hour (default 3) |
