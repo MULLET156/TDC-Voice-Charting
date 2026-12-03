@@ -16,7 +16,7 @@ Module id `voice`, port 3103. **The only module that writes to Open Dental, so s
 
 ## Safety design (keep it)
 - Claude gets **reading** tools only (`lib/drafting.js` `claudeTools`), always pinned to the picked patient. Write tools live in `lib/od.js` `WRITE_TOOLS` and are used only by `lib/writer.js` after Confirm.
-- Confirm: doctor, hygienist, owner. Assistants draft. Real Open Dental: writes only to `WRITE_PATNUMS` (default 8133; `all` only when Ryan says); the demo Open Dental (`"opendental": "demo"`): any invented patient.
+- Confirm: doctor, hygienist, owner. Assistants draft. Real Open Dental: any patient when `WRITE_PATNUMS` is empty or `all` (Ryan, 2026-12-02, #22); a list such as `8133` limits Confirm (use it to test a new write change); the demo Open Dental (`"opendental": "demo"`): any invented patient.
 - Demo or real (CONTRACT §1): `openDentalKind()` in `lib/od.js` reads the gateway's `/health` (`opendental`, falling back to `stage`/`fake`). `TDC_DEMO_ONLY=on` (laptops, tests, CI) pauses patient pages unless it's the demo; `not-set` pauses everywhere. Any pause or demo↔real switch clears what was remembered. The Dashboard's `/config/shared/recheck` file (CONTRACT §8) is handled by `lib/recheck.js` → `app.recheck()`, then deleted. `TDC_STAGE` is retired (design = demo only).
 - Every write is read back. Progress is saved per line so retries never write twice. Nothing is signed.
 - The dictation is never stored or logged. Drafts live in `data/drafts.json` until Confirm/Discard (pruned after `DRAFT_HOURS`). History holds PatNum, codes, ProcNums, who dictated/confirmed — no note text, no names.

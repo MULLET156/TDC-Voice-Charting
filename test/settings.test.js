@@ -132,7 +132,8 @@ test('real Open Dental: Confirm writes only to PatNum 8133 in every stage, until
   }
   assert.equal(writeAllowed({ stage: 'live', gatewayFake: false, writePatNums: 'all' }, 101).ok, true);
   assert.equal(writeAllowed({ stage: 'design', gatewayFake: true, writePatNums: [8133] }, 101).ok, true, 'fake data');
-  assert.deepEqual(parseWritePatNums(''), [8133]);
+  assert.equal(parseWritePatNums(''), 'all', 'empty = any patient (#22)');
+  assert.equal(parseWritePatNums(undefined), 'all');
   assert.equal(parseWritePatNums('ALL'), 'all');
   assert.deepEqual(parseWritePatNums('8133, 9000'), [8133, 9000]);
   assert.throws(() => parseWritePatNums('8133,x'));

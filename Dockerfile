@@ -25,7 +25,7 @@ COPY scripts ./scripts
 # otherwise the Dashboard's update.json decides (CONTRACT §10).
 # TDC_DEMO_ONLY is left unset: in the office the module works with demo or real Open Dental (CONTRACT §1).
 ENV NODE_ENV=production TDC_CONFIG_DIR=/config HOST=127.0.0.1 PORT=3103 \
-    WRITE_PATNUMS=8133 UPDATE_HOUR=3
+    UPDATE_HOUR=3
 # TrueNAS's "apps" user; it must own the /config folder.
 USER 568:568
 EXPOSE 3103

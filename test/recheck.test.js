@@ -39,3 +39,26 @@ test('app.recheck: a switch from demo to real is seen at once and the caches are
     assert.match(t.app.state.paused, /Settings → Connections/);
   } finally { await t.close(); }
 });
+
+test('paused at start (gateway not up yet): checks again every 15 s, not every 5 minutes', async () => {
+  const g = fakeGateway({ stage: 'live', fake: false, opendental: 'not-set' });
+  const t = await startApp({ gateway: g, demoOnly: false });
+  try {
+    assert.ok(t.app.state.paused);
+    const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'lib', 'app.js'), 'utf8');
+    assert.match(src, /PAUSED_EVERY_MS = 15 \* 1000/);
+    g.health.opendental = 'real';
+    await t.app.checkStage();
+    assert.ok(!t.app.state.paused);
+    assert.ok(t.logs.some((l) => /"event":"resumed"/.test(l)), 'logs that it resumed');
+  } finally { await t.close(); }
+});
+
+test('manifest says the module uses AI (#19)', async () => {
+  const t = await startApp();
+  try {
+    const m = JSON.parse((await t.request('GET', '/manifest.json', t.as.doctor)).text);
+    assert.deepEqual(m.uses, ['ai']);
+    assert.equal(m.opendental, 'write');
+  } finally { await t.close(); }
+});
