@@ -56,7 +56,7 @@ Wispr Flow types into whatever box has focus, so there's nothing to connect: the
 - Before real patients: sign Wispr Flow's **HIPAA BAA** (it locks Privacy Mode on). Android tablets need a team account with the admin-signed BAA. (Anthropic's BAA for the Claude drafting is in place.)
 - **Add these words to Wispr Flow's Dictionary** so they come out right:
 
-  MOD · MO · DO · OL · DL · BWX · FMX · PA · Pano · CBCT · SRP · prophy · perio · RCT · endo · pulpotomy · buildup · onlay · veneer · Ti-base · abutment · osteotomy · CEREC · Cercon · KATANA · zirconia · e.max · Blue Sky Bio · lidocaine · articaine · Septocaine · carpule · epi · Gluma · RMGI · Fuji · Vitrebond
+  The full list (about 135 dental words: surfaces, drugs, materials and brands, endo, perio, surgery and implants) is on Voice Charting's **Settings** page; it lives in `lib/words.js`. The office mic gets the hardest of these, plus your **Office words** from Settings, with every recording.
 
   Add any other implant brands you use. The same list is on the module's **Settings** page.
 

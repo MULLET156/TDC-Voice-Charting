@@ -91,3 +91,12 @@ test('isWav', () => {
   assert.ok(isWav(wav()));
   assert.ok(!isWav(Buffer.from('RIFF....WAVX')));
 });
+
+test('mic prompt: office words first, then the hard dental words, under the length whisper reads', () => {
+  const { micPrompt } = require('../lib/words');
+  const p = micPrompt('Obrien Dental Lab = our lab\nTempbondNE');
+  assert.ok(p.length <= 800);
+  assert.ok(p.startsWith('Dental chart dictation. Obrien Dental Lab, our lab, TempbondNE, MOD'));
+  for (const w of ['Septocaine', 'CEREC', 'KATANA', 'e.max', 'Blue Sky Bio', 'gutta-percha', 'Arestin', 'pulpotomy']) assert.ok(p.includes(w), w);
+  assert.equal((p.match(/\bMOD\b/g) || []).length, 1, 'no repeats');
+});
