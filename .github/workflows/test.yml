@@ -57,3 +57,18 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           TDC_DEMO_ONLY: "on"
         run: node --test test/claude-live.test.js
+
+  # The office mic: build the Docker image (whisper-server for older CPUs inside) and turn
+  # whisper.cpp's sample recording into text with the real model.
+  whisper:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t voice-test .
+      - name: Speech to text inside the image
+        run: |
+          curl -fsSL -o /tmp/jfk.wav https://github.com/ggml-org/whisper.cpp/raw/v1.9.6/samples/jfk.wav
+          docker run --rm -v "$PWD/test:/app/test:ro" -v /tmp/jfk.wav:/tmp/jfk.wav:ro \
+            -e WHISPER_LIVE=1 -e WHISPER_SAMPLE=/tmp/jfk.wav -e WHISPER_MODELS=/tmp/models \
+            voice-test node --test test/whisper-live.test.js

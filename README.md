@@ -17,6 +17,12 @@ Nothing is ever signed. Sign notes and plans in Open Dental as usual.
 
 **Switching between the demo and your Open Dental** needs no restart: when you switch in Dashboard → Settings → Connections, Voice Charting forgets everything it remembered from the old database and checks the new one within 30 seconds.
 
+**Office mic (speech to text on the office server):** besides Wispr Flow, Voice Charting has its own mic button. Speech is turned into text by [whisper.cpp](https://github.com/ggml-org/whisper.cpp) running inside the Voice Charting container, so **no audio leaves the building**, and the recording and text are never saved or logged.
+1. Voice Charting → **Settings → Office mic**: choose **Fast** (60 MB download, quickest) or **Accurate** (190 MB, better with dental words), then **Save**. The model downloads once into Voice Charting's data folder and is checked before use.
+2. On the dictation page, tap **Office mic**, speak, tap **Stop**. The text appears in the box; check it, then tap **Draft**.
+3. The browser asks once to use the microphone: allow it.
+Office words from Settings (and the Wispr Flow word list) help it spell dental terms. It uses at most half the server's processor cores (8 at most).
+
 **Real Claude check:** every change is also tested with one made-up dictation against the real Claude API (GitHub secret `ANTHROPIC_API_KEY`), so a change on Anthropic's side can't break Draft without anyone noticing.
 
 **If Draft fails:** Voice Charting → Settings → **Test Claude** sends one short test message (no patient data) and shows Anthropic's own answer, for example that the account is out of credit.

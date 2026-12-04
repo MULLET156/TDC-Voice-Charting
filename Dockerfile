@@ -5,16 +5,30 @@
 # newer regular release from GitHub (checked, with automatic rollback). CONTRACT §10.
 #
 # Mounts (the one-file install tdc-office.yaml does this):
-#   ${TDC_DATA}/voice                  -> /config         data/ (drafts, history, settings), code/
+#   ${TDC_DATA}/voice                  -> /config         data/ (drafts, history, settings, models/), code/
 #   ${TDC_DATA}/module-settings/voice  -> /config/shared  module.env from the Dashboard and gateway
 #                                                         (read-write: the runner writes only update.json
 #                                                         and version.json, never module.env)
 #
 # Keys never go in the image or the YAML: MODULE_SECRET, GATEWAY_KEY and
 # ANTHROPIC_API_KEY arrive in /config/shared/module.env.
+# The office mic's speech server: whisper.cpp's whisper-server, built for older processors
+# (AVX only, no AVX2/FMA/F16C) so it runs on the office TrueNAS's 2012 Xeon. No GPU needed.
+FROM alpine:3.21 AS whisper
+ARG WHISPER_VERSION=v1.9.6
+RUN apk add --no-cache build-base cmake git \
+ && git clone --depth 1 --branch "$WHISPER_VERSION" https://github.com/ggml-org/whisper.cpp /src \
+ && cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+      -DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=OFF -DGGML_BMI2=OFF -DGGML_FMA=OFF -DGGML_F16C=OFF \
+      -DGGML_OPENMP=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_SDL2=OFF -DWHISPER_CURL=OFF \
+ && cmake --build /build -j"$(nproc)" --target whisper-server \
+ && cp /build/bin/whisper-server /whisper-server
+
 FROM node:22-alpine
 LABEL org.opencontainers.image.source="https://github.com/MULLET156/TDC-Voice-Charting" \
       org.opencontainers.image.description="TDC Office Voice Charting module (built-ins only, self-updating)"
+RUN apk add --no-cache libstdc++
+COPY --from=whisper /whisper-server /usr/local/bin/whisper-server
 WORKDIR /app
 COPY package.json server.js runner.js ./
 COPY lib ./lib
