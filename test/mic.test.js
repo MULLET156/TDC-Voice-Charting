@@ -97,6 +97,9 @@ test('mic prompt: office words first, then the hard dental words, under the leng
   const p = micPrompt('Obrien Dental Lab = our lab\nTempbondNE');
   assert.ok(p.length <= 800);
   assert.ok(p.startsWith('Dental chart dictation. Obrien Dental Lab, our lab, TempbondNE, MOD'));
-  for (const w of ['Septocaine', 'CEREC', 'KATANA', 'e.max', 'Blue Sky Bio', 'gutta-percha', 'Arestin', 'pulpotomy']) assert.ok(p.includes(w), w);
+  for (const w of ['Septocaine', 'Citanest', 'Arestin', 'G-aenial', 'Traxodent', 'Composi-Tight']) assert.ok(p.includes(w), w);
+  const { GROUPS } = require('../lib/words');
+  assert.ok(GROUPS.some(([n, l]) => /pathology/i.test(n) && l.includes('leukoplakia')));
+  assert.ok(GROUPS.some(([n, l]) => /Anatomy/.test(n) && l.includes('mental foramen')));
   assert.equal((p.match(/\bMOD\b/g) || []).length, 1, 'no repeats');
 });
