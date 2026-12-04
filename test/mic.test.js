@@ -25,7 +25,7 @@ function wav(seconds = 1) {
   b.writeUInt32LE(32000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
   return b;
 }
-let port = 3300 + Math.floor(Math.random() * 500);
+let port = 20000 + Math.floor(Math.random() * 20000);
 const mk = (dir, extra = {}) => createWhisper({ dir, bin: process.execPath, binArgs: [BIN], port: port++, threads: 2, fetch: modelFetch, models: MODELS, ...extra });
 
 test('off by default; switching on downloads the model (checked), starts the server, transcribes', async () => {
@@ -73,8 +73,9 @@ test('transcribe route: text back, never logged; Settings switches the mic; butt
     assert.equal((await t.request('POST', '/settings', { ...t.as.doctor, body: { mic: 'fast' } })).status, 403);
     const s = await t.request('POST', '/settings', { ...t.as.owner, body: { model: '', words: '', numbering: 'match', noteStart: 'autonote', mic: 'fast' } });
     assert.match(s.text, /Starting the speech server|Downloading/);
-    for (let i = 0; i < 50 && mic.status().status !== 'ready'; i++) await new Promise((r) => setTimeout(r, 100));
-    assert.equal(mic.status().status, 'ready');
+    // Starting the stand-in server can take a few seconds on Windows CI.
+    for (let i = 0; i < 300 && !['ready', 'error'].includes(mic.status().status); i++) await new Promise((r) => setTimeout(r, 100));
+    assert.equal(mic.status().status, 'ready', mic.status().error);
     home = await t.request('GET', '/?pat=8133', t.as.doctor);
     assert.ok(home.text.includes('id="mic-btn"'));
     const r = await t.request('POST', '/transcribe', { ...t.as.assistant, raw: wav(), type: 'audio/wav' });
