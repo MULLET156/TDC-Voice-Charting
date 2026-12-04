@@ -26,7 +26,7 @@ function wav(seconds = 1) {
   return b;
 }
 let port = 3300 + Math.floor(Math.random() * 500);
-const mk = (dir, extra = {}) => createWhisper({ dir, bin: BIN, port: port++, threads: 2, fetch: modelFetch, models: MODELS, ...extra });
+const mk = (dir, extra = {}) => createWhisper({ dir, bin: process.execPath, binArgs: [BIN], port: port++, threads: 2, fetch: modelFetch, models: MODELS, ...extra });
 
 test('off by default; switching on downloads the model (checked), starts the server, transcribes', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-mic-'));
