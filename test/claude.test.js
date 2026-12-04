@@ -106,3 +106,16 @@ test('speed (#18): a note prefetches today\'s work and the Auto Notes with their
     for (const k of ['"completed_today"', '"auto_notes"', 'Crown prep', '[Prompt:\\"Shade\\"]', '"default_notes"']) assert.ok(msg.includes(k), k);
   } finally { await t.close(); }
 });
+
+test('a stuck gateway: reads give up after the read timeout with a clear message', async () => {
+  const { createOd } = require('../lib/od');
+  const hang = (u, init) => new Promise((resolve, reject) => { init.signal.addEventListener('abort', () => reject(init.signal.reason)); });
+  const od = createOd({ url: 'http://127.0.0.1:8787', key: require('./helpers').GW_KEY, fetch: hang, readTimeoutMs: 300 });
+  const started = Date.now();
+  const keepAlive = setTimeout(() => {}, 5000); // AbortSignal.timeout doesn't hold the event loop open
+  const e = await od.searchPatients('Test').catch((x) => x);
+  clearTimeout(keepAlive);
+  assert.equal(e.code, 'unreachable');
+  assert.match(e.message, /timed out/);
+  assert.ok(Date.now() - started < 3000);
+});

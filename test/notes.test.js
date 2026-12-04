@@ -117,3 +117,28 @@ test('the usual starting point is saved in Settings and chosen on the dictation 
     assert.match(home.text, /<option value="both" selected>/);
   } finally { await t.close(); }
 });
+
+test('one Auto Note with answers: Voice Charting fills the template, blanks for the rest', async () => {
+  const claude = fakeClaude(() => ({ draft: { note_text: '', started_from: 'auto_note', template_names: ['Crown prep'], auto_note_answers: [{ prompt: 'Tooth', value: '30' }, { prompt: 'Temp cement', value: 'TempBond' }], added_text: 'Patient tolerated well.', warnings: [] } }));
+  const t = await startApp({ claude });
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor, kind: 'note', dictation: 'crown prep thirty tempbond, tolerated well', noteStart: 'autonote' });
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /Crown prep #30\. Shade ___\(Shade\)\. Temp cemented with TempBond\./);
+    assert.match(page.text, /Patient tolerated well\./);
+    assert.match(page.text, /Started from: Auto Note · Crown prep/);
+    assert.match(page.text, /Fill in or delete before Confirm: <strong>Shade<\/strong>/);
+  } finally { await t.close(); }
+});
+
+test('an answer outside the Auto Note\'s choices, or an unknown prompt, is flagged', async () => {
+  const { composeAutoNote } = require('../lib/drafting');
+  const g = fakeGateway();
+  const od = createOd({ url: 'http://127.0.0.1:8787', key: GW_KEY, fetch: g.fetch });
+  const w = [];
+  const text = await composeAutoNote(od, { started_from: 'auto_note', template_names: ['crown prep'], auto_note_answers: [{ prompt: 'Shade', value: 'B9' }, { prompt: 'Color', value: 'x' }] }, w);
+  assert.match(text, /Shade B9\./);
+  assert.ok(w.some((x) => /isn't one of the Auto Note's choices/.test(x)));
+  assert.ok(w.some((x) => /doesn't have/.test(x)));
+  assert.equal(await composeAutoNote(od, { started_from: 'auto_note', template_names: ['A', 'B'], note_text: 'x' }, []), null, 'several Auto Notes: note_text is used');
+});
