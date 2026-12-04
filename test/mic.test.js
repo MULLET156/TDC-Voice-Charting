@@ -1,0 +1,93 @@
+'use strict';
+// The office mic: model download with a checksum, the speech server, and the transcribe route.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { createWhisper, isWav } = require('../lib/whisper');
+const { startApp } = require('./helpers');
+
+const BIN = path.join(__dirname, '..', 'fixtures', 'fake-whisper-server.js');
+const MODEL = Buffer.from('made-up speech model');
+const MODELS = {
+  fast: { file: 'fast.bin', sha256: crypto.createHash('sha256').update(MODEL).digest('hex'), mb: 1, label: 'Fast' },
+  accurate: { file: 'acc.bin', sha256: 'f'.repeat(64), mb: 1, label: 'Accurate' },
+};
+const modelFetch = (u, init) => (String(u).startsWith('https://')
+  ? Promise.resolve(new Response(MODEL, { status: 200, headers: { 'content-length': String(MODEL.length) } }))
+  : fetch(u, init));
+function wav(seconds = 1) {
+  const n = 16000 * seconds; const b = Buffer.alloc(44 + n * 2);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVE', 8); b.write('fmt ', 12);
+  b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(16000, 24);
+  b.writeUInt32LE(32000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+  return b;
+}
+let port = 3300 + Math.floor(Math.random() * 500);
+const mk = (dir, extra = {}) => createWhisper({ dir, bin: process.execPath, binArgs: [BIN], port: port++, threads: 2, fetch: modelFetch, models: MODELS, ...extra });
+
+test('off by default; switching on downloads the model (checked), starts the server, transcribes', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-mic-'));
+  const w = mk(dir);
+  try {
+    assert.equal(w.status().status, 'off');
+    await w.apply('fast');
+    assert.equal(w.status().status, 'ready', w.status().error);
+    assert.ok(fs.existsSync(path.join(dir, 'fast.bin')));
+    const out = await w.transcribe(wav(), { prompt: 'CEREC' });
+    assert.equal(out.text, 'Crown on thirty, phase two.');
+    await assert.rejects(w.transcribe(Buffer.from('not audio')), /Not a WAV/);
+    await w.apply('off');
+    assert.equal(w.status().status, 'off');
+    await assert.rejects(w.transcribe(wav()), /isn't ready/);
+  } finally { w.stop(); }
+});
+
+test('a model that fails its checksum is thrown away and nothing starts', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-mic-'));
+  const w = mk(dir);
+  try {
+    await w.apply('accurate');
+    assert.equal(w.status().status, 'error');
+    assert.match(w.status().error, /failed its check/);
+    assert.deepEqual(fs.readdirSync(dir), []);
+  } finally { w.stop(); }
+});
+
+test('an image without the speech server says how to fix it', async () => {
+  const w = createWhisper({ dir: os.tmpdir(), bin: '/nope/whisper-server', fetch: modelFetch, models: MODELS });
+  await w.apply('fast');
+  assert.equal(w.status().status, 'error');
+  assert.match(w.status().error, /Update the Voice Charting container/);
+});
+
+test('transcribe route: text back, never logged; Settings switches the mic; button only when ready', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-mic-'));
+  const mic = mk(dir);
+  const t = await startApp({ mic });
+  try {
+    let home = await t.request('GET', '/?pat=8133', t.as.doctor);
+    assert.ok(!home.text.includes('id="mic-btn"'), 'no button while off');
+    assert.equal((await t.request('POST', '/settings', { ...t.as.doctor, body: { mic: 'fast' } })).status, 403);
+    const s = await t.request('POST', '/settings', { ...t.as.owner, body: { model: '', words: '', numbering: 'match', noteStart: 'autonote', mic: 'fast' } });
+    assert.match(s.text, /Starting the speech server|Downloading/);
+    for (let i = 0; i < 50 && mic.status().status !== 'ready'; i++) await new Promise((r) => setTimeout(r, 100));
+    assert.equal(mic.status().status, 'ready');
+    home = await t.request('GET', '/?pat=8133', t.as.doctor);
+    assert.ok(home.text.includes('id="mic-btn"'));
+    const r = await t.request('POST', '/transcribe', { ...t.as.assistant, raw: wav(), type: 'audio/wav' });
+    assert.equal(r.status, 200, r.text);
+    assert.equal(JSON.parse(r.text).text, 'Crown on thirty, phase two.', 'office words reach the speech server as its prompt');
+    assert.ok(!t.logs.some((l) => /Crown on thirty/.test(l)), 'the text is never logged');
+    assert.ok(t.logs.some((l) => /"event":"transcribe"/.test(l)));
+    assert.equal((await t.request('POST', '/transcribe', { ...t.as.doctor, raw: Buffer.from('x'), type: 'audio/wav' })).status, 400);
+    assert.match((await t.request('GET', '/settings', t.as.owner)).text, /Ready \(fast\.bin/);
+  } finally { mic.stop(); await t.close(); }
+});
+
+test('isWav', () => {
+  assert.ok(isWav(wav()));
+  assert.ok(!isWav(Buffer.from('RIFF....WAVX')));
+});

@@ -12,8 +12,9 @@
 (function () {
   'use strict';
 
-  // Ways text can get into the box. Version 1: the keyboard and Wispr Flow (both just type).
-  var TEXT_SOURCES = ['keyboard-or-wispr-flow'];
+  // Ways text can get into the box: the keyboard and Wispr Flow (both just type), and the
+  // office mic (speech to text on the office server, lib/whisper.js; no browser speech API).
+  var TEXT_SOURCES = ['keyboard-or-wispr-flow', 'office-mic'];
   window.TDCVoice = { textSources: TEXT_SOURCES };
 
   var box = document.getElementById('dictation');
@@ -122,5 +123,100 @@
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !dlg.hidden) closeDiscard(); });
       document.getElementById('discard-yes').addEventListener('click', function () { submitting = true; addHidden('discard'); draftForm.submit(); });
     }
+  }
+
+  // ---- Office mic: record here, turn into text on the office server, add to the box.
+  // The recording lives only in this page's memory and is dropped after it is sent.
+  var micBtn = document.getElementById('mic-btn');
+  if (micBtn && box) {
+    var micLabel = document.getElementById('mic-label');
+    var micStatus = document.getElementById('mic-status');
+    var rec = null;
+    var say = function (t) { if (micStatus) micStatus.textContent = t; };
+
+    var toWav = function (chunks, rate) {
+      var n = 0; chunks.forEach(function (c) { n += c.length; });
+      var all = new Float32Array(n); var o = 0;
+      chunks.forEach(function (c) { all.set(c, o); o += c.length; });
+      var ratio = rate / 16000; var len = Math.floor(n / ratio);
+      var buf = new ArrayBuffer(44 + len * 2); var v = new DataView(buf);
+      var w = function (off, str) { for (var i = 0; i < str.length; i++) v.setUint8(off + i, str.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + len * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      w(36, 'data'); v.setUint32(40, len * 2, true);
+      for (var j = 0; j < len; j++) {
+        // Average the samples that fall into each 16 kHz slot (simple low-pass while downsampling).
+        var a = Math.floor(j * ratio), b = Math.min(n, Math.floor((j + 1) * ratio)), sum = 0;
+        for (var k = a; k < b; k++) sum += all[k];
+        var x = Math.max(-1, Math.min(1, sum / Math.max(1, b - a)));
+        v.setInt16(44 + j * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true);
+      }
+      return new Blob([buf], { type: 'audio/wav' });
+    };
+
+    var insert = function (text) {
+      if (!text) return;
+      var start = box.selectionStart == null ? box.value.length : box.selectionStart;
+      var end = box.selectionEnd == null ? start : box.selectionEnd;
+      var before = box.value.slice(0, start); var after = box.value.slice(end);
+      var add = (before && !/\s$/.test(before) ? ' ' : '') + text;
+      box.value = before + add + after;
+      box.selectionStart = box.selectionEnd = (before + add).length;
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      box.focus();
+    };
+
+    var stop = function () {
+      if (!rec) return;
+      var r = rec; rec = null;
+      micBtn.setAttribute('aria-pressed', 'false'); if (micLabel) micLabel.textContent = 'Office mic';
+      r.node.disconnect(); r.src.disconnect(); r.stream.getTracks().forEach(function (t) { t.stop(); });
+      var wav = toWav(r.chunks, r.ctx.sampleRate); r.chunks = []; r.ctx.close();
+      if (wav.size < 16000) { say('That was too short. Tap and speak again.'); return; }
+      micBtn.disabled = true; say('Turning speech into text…');
+      fetch(micBtn.getAttribute('data-url'), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav, credentials: 'same-origin' })
+        .then(function (res) { return res.json().then(function (j) { return { ok: res.ok, j: j }; }); })
+        .then(function (r2) {
+          if (!r2.ok) { say(r2.j.error || 'Speech to text failed.'); return; }
+          insert(r2.j.text);
+          say(r2.j.text ? 'Added (' + r2.j.seconds + ' s). Check it, then tap Draft.' : 'Nothing was heard. Try again a little closer to the mic.');
+        })
+        .catch(function () { say('The office server could not be reached. Try again.'); })
+        .then(function () { micBtn.disabled = false; });
+    };
+
+    micBtn.addEventListener('click', function () {
+      if (rec) { stop(); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('This browser can\'t use the microphone here.'); return; }
+      navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }).then(function (stream) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        var ctx = new AC();
+        var src = ctx.createMediaStreamSource(stream);
+        var node = ctx.createScriptProcessor(4096, 1, 1);
+        var r = { ctx: ctx, src: src, node: node, stream: stream, chunks: [], started: Date.now() };
+        node.onaudioprocess = function (e) {
+          r.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+          if (Date.now() - r.started > 7 * 60 * 1000) stop(); // stays under the server's 8-minute limit
+        };
+        src.connect(node); node.connect(ctx.destination);
+        rec = r;
+        micBtn.setAttribute('aria-pressed', 'true'); if (micLabel) micLabel.textContent = 'Stop';
+        say('Listening… tap Stop when you\'re done.');
+      }).catch(function () { say('The microphone wasn\'t allowed. Allow it in the browser\'s address bar, then try again.'); });
+    });
+    window.addEventListener('pagehide', function () { if (rec) { rec.stream.getTracks().forEach(function (t) { t.stop(); }); rec = null; } });
+  }
+
+  // ---- Settings: while the speech model downloads or starts, refresh the status line.
+  var micState = document.getElementById('mic-state');
+  if (micState && /downloading|starting/.test(micState.getAttribute('data-state'))) {
+    var poll = setInterval(function () {
+      fetch(micState.getAttribute('data-status-url'), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+        if (j.status === 'downloading') micState.textContent = 'Downloading the speech model… ' + j.progress + '%';
+        else if (j.status === 'starting') micState.textContent = 'Starting the speech server…';
+        else { clearInterval(poll); location.reload(); }
+      }).catch(function () { /* try again next time */ });
+    }, 2000);
   }
 })();

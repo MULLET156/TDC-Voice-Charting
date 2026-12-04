@@ -170,26 +170,26 @@ const PLAN_ANSWER = {
   draft: { items: [{ proc_code: 'D2740', tooth: '30', priority: '2' }, { proc_code: 'd2393', tooth: '3', surfaces: 'm o d', priority: '2' }], warnings: [] },
 };
 
-async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLAN_ANSWER), stage = 'design', demoOnly, writePatNums = [8133], od: givenOd, today = () => TODAY, claudeClient } = {}) {
+async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLAN_ANSWER), stage = 'design', demoOnly, writePatNums = [8133], od: givenOd, today = () => TODAY, claudeClient, mic } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-test-'));
   const logs = [];
   const od = givenOd || createOd({ url: 'http://127.0.0.1:8787', key: GW_KEY, fetch: gateway.fetch });
   const app = createApp({
     secret: SECRET, stage, demoOnly, od, claude: claudeClient || createClaude({ apiKey: 'sk-test-not-real', fetch: claude.fetch }),
-    store: createStore({ dir }), writePatNums, log: (l) => logs.push(l), today,
+    store: createStore({ dir }), writePatNums, mic, log: (l) => logs.push(l), today,
   });
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
   await app.checkStage();
   const port = app.server.address().port;
 
-  async function request(method, pathAndQuery, { user = 'drsmith', name = 'Dr Smith', roles = 'doctor', body, sign = true, time = Date.now(), headers = {} } = {}) {
+  async function request(method, pathAndQuery, { user = 'drsmith', name = 'Dr Smith', roles = 'doctor', body, raw, type, sign = true, time = Date.now(), headers = {} } = {}) {
     const h = { ...headers };
     if (sign) {
       Object.assign(h, { 'X-TDC-User': user, 'X-TDC-Name': name, 'X-TDC-Roles': roles, 'X-TDC-Base': '/m/voice', 'X-TDC-Time': String(time) });
       h['X-TDC-Sig'] = tdcSignature(SECRET, String(time), method, pathAndQuery, user, roles, '/m/voice');
     }
     let payload;
-    if (body !== undefined) {
+    if (raw !== undefined) { payload = raw; h['Content-Type'] = type || 'application/octet-stream'; } else if (body !== undefined) {
       payload = body instanceof URLSearchParams ? body.toString() : new URLSearchParams(body).toString();
       h['Content-Type'] = 'application/x-www-form-urlencoded';
     }

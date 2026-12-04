@@ -21,6 +21,7 @@ const { createClaude } = require('./lib/claude');
 const { createStore } = require('./lib/store');
 const { createSettings } = require('./lib/shared-config');
 const { watchRecheck } = require('./lib/recheck');
+const { createWhisper } = require('./lib/whisper');
 const { parseWritePatNums } = require('./lib/writer');
 
 const env = process.env;
@@ -84,8 +85,11 @@ for (const [k, what] of [['MODULE_SECRET', 'the Dashboard can\'t open this modul
   if (!settings.get(k)) console.warn(`Waiting for ${k} (Dashboard → Settings, or .env on a laptop); until then ${what}.`);
 }
 
+// The office mic (off until switched on in Settings). Models live in the data folder.
+const mic = createWhisper({ dir: path.join(dataDir, 'models'), log: (l) => console.log(l) });
+
 try {
-  app = createApp({ getSecret: () => settings.get('MODULE_SECRET'), demoOnly, od, claude, store, writePatNums, settings });
+  app = createApp({ getSecret: () => settings.get('MODULE_SECRET'), demoOnly, od, claude, store, writePatNums, settings, mic });
 } catch (e) { fail(e.message); }
 
 // CONTRACT §8: the Dashboard's recheck file, next to module.env.
@@ -95,6 +99,7 @@ app.server.listen(port, host, async () => {
   console.log(`Voice Charting listening on http://${host}:${port}/  (${demoOnly ? 'TDC_DEMO_ONLY: demo Open Dental only' : 'demo or real Open Dental'}, writes on real data: ${writePatNums === 'all' ? 'any patient' : `PatNum ${writePatNums.join(', ')} only (demo data: any)`})`);
   await app.start();
   recheck.start();
+  if ((store.getSettings().mic || 'off') !== 'off') mic.apply(store.getSettings().mic);
   console.log(app.state.paused ? `Paused: ${app.state.paused}` : `Open Dental: ${app.state.openDental === 'demo' ? 'the demo database' : 'the practice\'s own'}.`);
 });
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { app.stop(); recheck.stop(); settings.stop(); app.server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); });
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { app.stop(); recheck.stop(); mic.stop(); settings.stop(); app.server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); });
