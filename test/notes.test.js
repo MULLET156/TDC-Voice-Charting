@@ -142,3 +142,17 @@ test('an answer outside the Auto Note\'s choices, or an unknown prompt, is flagg
   assert.ok(w.some((x) => /doesn't have/.test(x)));
   assert.equal(await composeAutoNote(od, { started_from: 'auto_note', template_names: ['A', 'B'], note_text: 'x' }, []), null, 'several Auto Notes: note_text is used');
 });
+
+test('one Auto Note with no answers and no text: Claude is asked once more', async () => {
+  let n = 0;
+  const claude = fakeClaude(() => (n++ === 0
+    ? { draft: { note_text: '', started_from: 'auto_note', template_names: ['Crown prep'], auto_note_answers: [], added_text: '', warnings: [] } }
+    : { draft: { note_text: '', started_from: 'auto_note', template_names: ['Crown prep'], auto_note_answers: [{ prompt: 'Tooth', value: '30' }, { prompt: 'Temp cement', value: 'TempBond' }], added_text: '', warnings: [] } }));
+  const t = await startApp({ claude });
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor, kind: 'note', dictation: 'crown prep thirty tempbond', noteStart: 'autonote' });
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /Crown prep #30\. Shade ___\(Shade\)\. Temp cemented with TempBond\./);
+    assert.ok(claude.requests.some((r) => /auto_note_answers was empty/.test(JSON.stringify(r.body.messages[0]))));
+  } finally { await t.close(); }
+});
