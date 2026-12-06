@@ -80,3 +80,7 @@
 
 /* Wide tables scroll inside their card on phones instead of the whole page. */
 .tdc-table-wrap { overflow-x: auto; max-width: 100%; }
+
+/* Office mic level, next to the button (layout only). */
+#mic-level { width: 6rem; vertical-align: middle; }
+#mic-level[hidden] { display: none; }

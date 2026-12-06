@@ -99,7 +99,7 @@ app.server.listen(port, host, async () => {
   console.log(`Voice Charting listening on http://${host}:${port}/  (${demoOnly ? 'TDC_DEMO_ONLY: demo Open Dental only' : 'demo or real Open Dental'}, writes on real data: ${writePatNums === 'all' ? 'any patient' : `PatNum ${writePatNums.join(', ')} only (demo data: any)`})`);
   await app.start();
   recheck.start();
-  if ((store.getSettings().mic || 'off') !== 'off') mic.apply(store.getSettings().mic);
+  if ((store.getSettings().mic || 'off') !== 'off') mic.apply(store.getSettings().mic, { threads: store.getSettings().micThreads });
   console.log(app.state.paused ? `Paused: ${app.state.paused}` : `Open Dental: ${app.state.openDental === 'demo' ? 'the demo database' : 'the practice\'s own'}.`);
 });
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { app.stop(); recheck.stop(); mic.stop(); settings.stop(); app.server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); });

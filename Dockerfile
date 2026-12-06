@@ -29,6 +29,8 @@ LABEL org.opencontainers.image.source="https://github.com/MULLET156/TDC-Voice-Ch
       org.opencontainers.image.description="TDC Office Voice Charting module (built-ins only, self-updating)"
 RUN apk add --no-cache libstdc++
 COPY --from=whisper /whisper-server /usr/local/bin/whisper-server
+# whisper.cpp's public 11-second sample (MIT), for Settings → Office mic → Test.
+COPY --from=whisper /src/samples/jfk.wav /usr/local/share/whisper/sample.wav
 WORKDIR /app
 COPY package.json server.js runner.js ./
 COPY lib ./lib

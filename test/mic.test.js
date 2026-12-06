@@ -104,3 +104,40 @@ test('mic prompt: office words first, then the hard dental words, under the leng
   assert.ok(GROUPS.some(([n, l]) => /Anatomy/.test(n) && l.includes('mental foramen')));
   assert.equal((p.match(/\bMOD\b/g) || []).length, 1, 'no repeats');
 });
+
+test('mic trial (#28): source and edits recorded without text; Settings compares; test clip; limits', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-mic-'));
+  const sample = path.join(dir, 'sample.wav'); fs.writeFileSync(sample, wav(2));
+  process.env.WHISPER_SAMPLE_WAV = sample;
+  delete require.cache[require.resolve('../lib/whisper')];
+  const { createWhisper: cw, MAX_AUDIO_BYTES, THREAD_CHOICES } = require('../lib/whisper');
+  const mic = cw({ dir, bin: process.execPath, binArgs: [BIN], port: port++, threads: 2, fetch: modelFetch, models: MODELS });
+  const t = await startApp({ mic });
+  try {
+    assert.ok(MAX_AUDIO_BYTES < 6 * 1024 * 1024, 'about 3 minutes at most');
+    assert.deepEqual(THREAD_CHOICES, [2, 4, 8, 12]);
+    await t.request('POST', '/settings', { ...t.as.owner, body: { model: '', words: '', numbering: 'match', noteStart: 'autonote', mic: 'fast', micThreads: '4' } });
+    for (let i = 0; i < 300 && !['ready', 'error'].includes(mic.status().status); i++) await new Promise((r) => setTimeout(r, 100));
+    assert.equal(mic.status().status, 'ready', mic.status().error);
+    assert.equal(mic.status().threads, 4);
+    const test1 = await t.request('POST', '/settings', { ...t.as.owner, body: { action: 'test-mic' } });
+    assert.match(test1.text, /Office mic works/);
+    assert.match(test1.text, /Turned 2 s of speech into text in/);
+
+    const home = await t.request('GET', '/?pat=8133', t.as.doctor);
+    assert.match(home.text, /name="source" id="text-source" value="typed"/);
+    const d1 = await t.request('POST', '/draft', { ...t.as.doctor, body: { pat: '8133', kind: 'plan', dictation: 'Crown on thirty, phase two.', source: 'mic', micEdited: '1', micSeconds: '2.4' } });
+    const id = d1.location.split('/').pop();
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    const { editForm } = require('./helpers');
+    await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: editForm(page.text, { action: 'confirm' }) });
+    await t.request('POST', '/draft', { ...t.as.doctor, body: { pat: '8133', kind: 'plan', dictation: 'Crown on thirty.' } });
+    const hist = await t.request('GET', '/history', t.as.doctor);
+    assert.match(hist.text, /Office mic/);
+    const st = await t.request('GET', '/settings', t.as.owner);
+    assert.match(st.text, /<th>Office mic<\/th><td>1<\/td><td>1<\/td><td>1<\/td><td>2\.4 s<\/td>/);
+    const files = fs.readdirSync(t.dir).map((f) => fs.readFileSync(path.join(t.dir, f), 'utf8')).join('\n');
+    assert.ok(!/Crown on thirty/.test(JSON.stringify(JSON.parse(fs.readFileSync(path.join(t.dir, 'history.json'), 'utf8')))), 'no text in history');
+    assert.ok(files.length > 0);
+  } finally { mic.stop(); delete process.env.WHISPER_SAMPLE_WAV; await t.close(); }
+});

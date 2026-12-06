@@ -133,6 +133,15 @@
     var micStatus = document.getElementById('mic-status');
     var rec = null;
     var say = function (t) { if (micStatus) micStatus.textContent = t; };
+    var level = document.getElementById('mic-level');
+    var srcInput = document.getElementById('text-source');
+    var editedInput = document.getElementById('mic-edited');
+    var secondsInput = document.getElementById('mic-seconds');
+    var afterMic = null; // the box's text right after the mic last added to it
+    var LIMIT = 180; // seconds; the server takes at most 3 minutes
+    box.addEventListener('input', function () {
+      if (afterMic !== null && box.value !== afterMic && editedInput) editedInput.value = '1';
+    });
 
     var toWav = function (chunks, rate) {
       var n = 0; chunks.forEach(function (c) { n += c.length; });
@@ -164,12 +173,16 @@
       box.value = before + add + after;
       box.selectionStart = box.selectionEnd = (before + add).length;
       box.dispatchEvent(new Event('input', { bubbles: true }));
+      afterMic = box.value;
+      if (srcInput) srcInput.value = 'mic';
       box.focus();
     };
 
     var stop = function () {
       if (!rec) return;
       var r = rec; rec = null;
+      clearInterval(r.tick);
+      if (level) { level.value = 0; level.hidden = true; }
       micBtn.setAttribute('aria-pressed', 'false'); if (micLabel) micLabel.textContent = 'Office mic';
       r.node.disconnect(); r.src.disconnect(); r.stream.getTracks().forEach(function (t) { t.stop(); });
       var wav = toWav(r.chunks, r.ctx.sampleRate); r.chunks = []; r.ctx.close();
@@ -179,6 +192,7 @@
         .then(function (res) { return res.json().then(function (j) { return { ok: res.ok, j: j }; }); })
         .then(function (r2) {
           if (!r2.ok) { say(r2.j.error || 'Speech to text failed.'); return; }
+          if (secondsInput) secondsInput.value = String((Number(secondsInput.value) || 0) + (Number(r2.j.seconds) || 0));
           insert(r2.j.text);
           say(r2.j.text ? 'Added (' + r2.j.seconds + ' s). Check it, then tap Draft.' : 'Nothing was heard. Try again a little closer to the mic.');
         })
@@ -196,16 +210,23 @@
         var node = ctx.createScriptProcessor(4096, 1, 1);
         var r = { ctx: ctx, src: src, node: node, stream: stream, chunks: [], started: Date.now() };
         node.onaudioprocess = function (e) {
-          r.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-          if (Date.now() - r.started > 7 * 60 * 1000) stop(); // stays under the server's 8-minute limit
+          var data = e.inputBuffer.getChannelData(0);
+          r.chunks.push(new Float32Array(data));
+          if (level) { var peak = 0; for (var i = 0; i < data.length; i += 16) peak = Math.max(peak, Math.abs(data[i])); level.value = Math.min(1, peak * 2); }
+          if (Date.now() - r.started > LIMIT * 1000) stop();
         };
         src.connect(node); node.connect(ctx.destination);
         rec = r;
         micBtn.setAttribute('aria-pressed', 'true'); if (micLabel) micLabel.textContent = 'Stop';
-        say('Listening… tap Stop when you\'re done.');
+        if (level) level.hidden = false;
+        var show = function () {
+          var t = Math.floor((Date.now() - r.started) / 1000);
+          say('Listening… ' + Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2) + ' (3:00 at most). Tap Stop when you\'re done.');
+        };
+        show(); r.tick = setInterval(show, 1000);
       }).catch(function () { say('The microphone wasn\'t allowed. Allow it in the browser\'s address bar, then try again.'); });
     });
-    window.addEventListener('pagehide', function () { if (rec) { rec.stream.getTracks().forEach(function (t) { t.stop(); }); rec = null; } });
+    window.addEventListener('pagehide', function () { if (rec) { clearInterval(rec.tick); rec.stream.getTracks().forEach(function (t) { t.stop(); }); rec = null; } });
   }
 
   // ---- Settings: while the speech model downloads or starts, refresh the status line.
