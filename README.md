@@ -21,7 +21,9 @@ Nothing is ever signed. Sign notes and plans in Open Dental as usual.
 1. Voice Charting → **Settings → Office mic**: choose **Fast** (60 MB download, quickest) or **Accurate** (190 MB, better with dental words), then **Save**. The model downloads once into Voice Charting's data folder and is checked before use.
 2. On the dictation page, tap **Office mic**, speak, tap **Stop**. The text appears in the box; check it, then tap **Draft**.
 3. The browser asks once to use the microphone: allow it.
-Office words from Settings (and the Wispr Flow word list) help it spell dental terms. It uses at most half the server's processor cores (8 at most).
+While it listens it shows a timer and a level meter; each recording can be up to 3 minutes, and two can be turned into text at once. Office words from Settings and the dental word list help it spell dental terms.
+4. **Settings → Office mic:** choose the processor threads (default 8 of the server's 32), and **Test the office mic** turns a built-in 11-second public sample into text and shows how long it took.
+5. **The trial:** Settings → *Office mic or typing/Wispr* compares the last 30 days: drafts made with each, how many were written, how often the mic's text was changed before Draft, and how long speech to text took. No audio or text is kept.
 
 **Real Claude check:** every change is also tested with one made-up dictation against the real Claude API (GitHub secret `ANTHROPIC_API_KEY`), so a change on Anthropic's side can't break Draft without anyone noticing.
 
