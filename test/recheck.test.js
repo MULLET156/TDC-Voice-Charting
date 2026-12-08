@@ -40,17 +40,18 @@ test('app.recheck: a switch from demo to real is seen at once and the caches are
   } finally { await t.close(); }
 });
 
-test('paused at start (gateway not up yet): checks again every 15 s, not every 5 minutes', async () => {
+test('paused at start (gateway not up yet): checks again every 5 s, and a short pause is not logged (#36)', async () => {
   const g = fakeGateway({ stage: 'live', fake: false, opendental: 'not-set' });
   const t = await startApp({ gateway: g, demoOnly: false });
   try {
     assert.ok(t.app.state.paused);
     const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'lib', 'app.js'), 'utf8');
-    assert.match(src, /PAUSED_EVERY_MS = 15 \* 1000/);
+    assert.match(src, /PAUSED_EVERY_MS = 5 \* 1000/);
+    assert.match(src, /PAUSE_LOG_AFTER_MS = 2 \* 60 \* 1000/);
     g.health.opendental = 'real';
     await t.app.checkStage();
     assert.ok(!t.app.state.paused);
-    assert.ok(t.logs.some((l) => /"event":"resumed"/.test(l)), 'logs that it resumed');
+    assert.ok(!t.logs.some((l) => /"event":"(paused|resumed)"/.test(l)), 'a start-up race leaves no paused line');
   } finally { await t.close(); }
 });
 
