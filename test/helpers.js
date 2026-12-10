@@ -44,6 +44,9 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       { CodeNum: 4, ProcCode: 'D6010', Descript: 'surgical placement of implant body: endosteal implant', TreatArea: 'Tooth', Fee: 2000 },
       { CodeNum: 5, ProcCode: 'D2391', Descript: 'resin-based composite - one surface, posterior', TreatArea: 'Surf', Fee: 150, DefaultNote: 'Composite placed. Shade ___. Occlusion checked.' },
       { CodeNum: 9, ProcCode: '~GRP~', Descript: 'Group Note', TreatArea: 'None', Fee: 0 },
+      { CodeNum: 10, ProcCode: 'N4119', Descript: 'All Cer Crn Seat', TreatArea: 'Tooth', Fee: 0 },
+      { CodeNum: 11, ProcCode: '15105', Descript: 'Caries/decay', TreatArea: 'Surf', Fee: 0 },
+      { CodeNum: 12, ProcCode: 'D2392', Descript: 'resin-based composite - two surfaces, posterior', TreatArea: 'Surf', Fee: 200 },
     ],
     defs: [
       { DefNum: 501, Category: 20, ItemName: '1' }, { DefNum: 502, Category: 20, ItemName: '2' },
@@ -59,6 +62,9 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
     attaches: [],
     calls: [], // every call: { method, path }
     failPlanAfter: Infinity, // make od_plan_procedure fail after this many POSTs
+    // Like Open Dental, save surfaces in a fixed order: '' keeps them as sent, or a string of the
+    // surface letters in the order to keep (Open Dental: 'MOIDBFLV5').
+    surfOrder: '',
     planPosts: 0,
     down: false,
   };
@@ -103,7 +109,8 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       if (o.planPosts > o.failPlanAfter) return jsonResponse(400, { error: { message: 'Fake failure for the test' } });
       const c = o.codes.find((x) => x.ProcCode === body.procCode);
       if (!c) return jsonResponse(400, { error: { message: 'procCode not found' } });
-      const rec = { ProcNum: nextProc++, PatNum: Number(body.PatNum), CodeNum: c.CodeNum, ProcStatus: body.ProcStatus, ProcDate: body.ProcDate, ToothNum: body.ToothNum || '', Surf: body.Surf || '', ToothRange: body.ToothRange || '', Priority: Number(body.Priority) || 0, ProcFee: c.Fee };
+      const surf = o.surfOrder ? [...String(body.Surf || '')].sort((a, b) => o.surfOrder.indexOf(a) - o.surfOrder.indexOf(b)).join('') : body.Surf || '';
+      const rec = { ProcNum: nextProc++, PatNum: Number(body.PatNum), CodeNum: c.CodeNum, ProcStatus: body.ProcStatus, ProcDate: body.ProcDate, ToothNum: body.ToothNum || '', Surf: surf, ToothRange: body.ToothRange || '', Priority: Number(body.Priority) || 0, ProcFee: c.Fee };
       o.procs.push(rec);
       return jsonResponse(201, procOut(rec));
     }
