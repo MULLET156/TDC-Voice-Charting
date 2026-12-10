@@ -45,7 +45,8 @@ Anything the template asks for that wasn't dictated is left as a blank like `___
 - **Only Confirm writes.** Drafting only reads. Claude gets reading tools only (patient, chart, treatment plans, procedure codes, priorities), and only for the patient you picked. It can never write.
 - **Who can Confirm:** doctor, hygienist, owner. Assistants can make and edit drafts; they wait in **Waiting for Confirm**.
 - **Read-back:** every line is read back from Open Dental after writing. If anything doesn't match, the line says "Check in Open Dental".
-- **No double writes:** if Open Dental stops part-way, the lines already written turn green and are never written again when you Confirm the rest.
+- **No double writes:** if Open Dental stops part-way, the lines already written turn green and are never written again when you Confirm the rest. If Open Dental saved a line but the check after saving said no, Voice Charting finds that procedure on the chart instead of making a second one.
+- **Findings are only conditions.** A finding such as decay on #4 is charted with status *Condition*. Voice Charting never charts anything *Complete*, so it never posts a fee.
 - **Who Confirm can write to:** any patient (Ryan, 2026-12-02). To limit it, for example to the test patient **PatNum 8133** while trying a new change, set `WRITE_PATNUMS=8133`. On the demo database, any invented patient.
 - **Demo or real:** every 5 minutes the module asks the gateway whether it's connected to the shared **demo Open Dental** or the practice's real one (the Dashboard shows a **Demo data** badge for the demo). On demo data, Confirm can write to any invented patient so you can try everything. On a laptop or in tests (`TDC_DEMO_ONLY=on`), patient pages switch off if the gateway is ever connected to real data. If no Open Dental is connected yet, pages say where to connect it.
 - **The dictation isn't kept.** It goes to Claude and is dropped. Only the draft is kept, and only until Confirm or Discard (drafts nobody confirms are deleted after 3 days). History keeps who dictated, who confirmed, the patient number and codes, never the note text.
@@ -115,6 +116,12 @@ Voice Charting is part of the one-file install, `tdc-office.yaml`, from **TDC-Of
 They land in `module.env` in the module's settings folder (`module-settings/voice` in the office data folder). Voice Charting checks that file every 30 seconds, so a new or changed key works without a restart. Its **Settings** page shows which keys are set (never the keys themselves).
 
 **Updates:** every night at 3 am it installs a newer release from GitHub. The release is checked before use, and if it doesn't start, Voice Charting goes back to the version that was working. You can also **Update now**, **Roll back**, turn automatic updates off, or stay on one version from the Dashboard. `AUTO_UPDATE` or `UPDATE_PIN` in the YAML win over the Dashboard.
+
+## Code bundles and findings (Settings page)
+
+- **Code bundles:** one per line, `main code -> added codes`, for example `D2740 -> N4119` or `D6010 -> D6056, D6058`. When the main code is planned, the added codes go on the same tooth with the same priority. They show in the draft as "With D2740 (code bundle)" so you can remove one before Confirm. Codes are checked against Open Dental when you save.
+- **Finding codes:** one per line, for example `decay = 15105`. When the dictation names a finding ("decay on four, DO"), Claude charts it with that condition code. Findings never go on a treatment plan. **Add a finding** on the draft adds one by hand.
+- Surfaces are put in Open Dental's own order (DO is sent as OD).
 
 ## Settings
 

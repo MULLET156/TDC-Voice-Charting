@@ -55,7 +55,9 @@ test("Claude's tools always use the picked patient, whatever it asks for", async
 test('surfaces as spoken become letters', () => {
   assert.equal(cleanSurf('m o d'), 'MOD');
   assert.equal(cleanSurf('M-O-D'), 'MOD');
-  assert.equal(cleanSurf('do'), 'DO');
+  assert.equal(cleanSurf('do'), 'OD', "Open Dental's order (#38)");
+  assert.equal(cleanSurf('dom'), 'MOD');
+  assert.equal(cleanSurf('l b'), 'BL');
 });
 
 test('rendered pages have no inline scripts and use the shared look', async () => {
