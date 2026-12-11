@@ -3,7 +3,7 @@
 // MADE-UP DATA ONLY.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { startApp, makeDraft, editForm, fakeGateway, fakeClaude } = require('./helpers');
+const { startApp, makeDraft, editForm, fakeGateway, fakeClaude, GW_KEY } = require('./helpers');
 const { parseBundles } = require('../lib/bundles');
 const { sameSurfaces } = require('../lib/drafting');
 const { createOd } = require('../lib/od');
@@ -77,4 +77,16 @@ test('saved in Open Dental but the check after saving said no: Confirm finds it,
     const plan = t.gateway.plans.find((p) => p.Heading === 'Test plan');
     assert.ok(t.gateway.attaches.some((a) => a.TreatPlanNum === plan.TreatPlanNum && a.ProcNum === fillings[0].ProcNum), 'and it was put on the plan');
   } finally { await t.close(); }
+});
+
+test('codes added in Open Dental later are found: the client is rebuilt every 15 minutes', async () => {
+  const { createSwitchableOd } = require('../lib/od');
+  const g = fakeGateway();
+  let t = 0;
+  const od = createSwitchableOd({ getUrl: () => 'http://127.0.0.1:8787', getKey: () => GW_KEY, fetch: g.fetch, now: () => t });
+  assert.equal(await od.lookupCode('N2740'), null);
+  g.codes.push({ CodeNum: 99, ProcCode: 'N2740', Descript: 'Crown Seat - Porcelain/Ceramic', TreatArea: 'Tooth', Fee: 0 });
+  assert.equal(await od.lookupCode('N2740'), null, 'still remembered within 15 minutes');
+  t += 16 * 60 * 1000;
+  assert.equal((await od.lookupCode('N2740')).ProcCode, 'N2740');
 });
