@@ -44,42 +44,6 @@ function gatewayWithNumbering(value) {
   return g;
 }
 
-test('office on FDI (from Open Dental): Claude and the page use FDI, Open Dental gets Universal', async () => {
-  const claude = fakeClaude(() => ({ draft: { items: [{ proc_code: 'D2740', tooth: '46', priority: '2' }, { proc_code: 'D2393', tooth: '16', surfaces: 'MOD' }], warnings: [] } }));
-  const t = await startApp({ gateway: gatewayWithNumbering(1), claude });
-  try {
-    const id = await makeDraft(t, { who: t.as.doctor, dictation: 'crown on four six, MOD composite on one six' });
-    assert.match(t.claude.requests[0].body.system, /FDI \(ISO\) two-digit numbering/);
-    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    assert.match(page.text, /Tooth \(FDI\)<input name="l0\.tooth" value="46"/);
-    assert.match(page.text, /name="l1\.tooth" value="16"/);
-    // Confirm: Open Dental gets Universal 30 and 3.
-    const f = new URLSearchParams({ version: formState(page.text).version, target: 'none', action: 'confirm' });
-    for (const { i, id: lid } of formState(page.text).ids) f.set(`l${i}.id`, lid);
-    f.set('l0.procCode', 'D2740'); f.set('l0.tooth', '46'); f.set('l0.priorityDefNum', '502');
-    f.set('l1.procCode', 'D2393'); f.set('l1.tooth', '16'); f.set('l1.surfaces', 'MOD');
-    const r = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: f });
-    assert.match(r.location || '', /done/, r.text);
-    const written = t.gateway.procs.filter((p) => p.PatNum === 8133 && p.ProcStatus === 'TP').map((p) => p.ToothNum).sort();
-    assert.deepEqual(written, ['3', '30']); // FDI 16 = Universal 3, FDI 46 = Universal 30
-    const done = await t.request('GET', r.location.replace('/m/notes', ''), t.as.doctor);
-    assert.match(done.text, /#46<\/span>/);
-    assert.match(done.text, /#16<\/span>/);
-  } finally { await t.close(); }
-});
-
-test('FDI: a typed "19" is flagged, not saved as Universal tooth 19', async () => {
-  const claude = fakeClaude(() => ({ draft: { items: [{ proc_code: 'D2740', tooth: '19' }], warnings: [] } }));
-  const t = await startApp({ gateway: gatewayWithNumbering(1), claude });
-  try {
-    const id = await makeDraft(t, { who: t.as.doctor });
-    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    assert.match(page.text, /&quot;19&quot; is not a tooth number in FDI numbering/);
-    assert.match(page.text, /value="19"/, 'what was said stays in the box to fix');
-    assert.match(page.text, /id="confirm-btn" disabled/);
-  } finally { await t.close(); }
-});
-
 test('Settings: Universal or FDI chosen by hand wins; "Match Open Dental" falls back to Universal when it cannot be read', async () => {
   const t = await startApp(); // the plain fake gateway has no tooth_numbering report
   try {

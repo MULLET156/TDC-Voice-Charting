@@ -43,7 +43,7 @@ test('real Claude API: a note draft that starts from an Auto Note', { skip, time
 
 test('the hand-in tool is strict on every kind of draft', () => {
   const { claudeTools } = require('../lib/drafting');
-  for (const [kind, noteStart] of [['plan'], ['note', 'autonote'], ['note', 'both']]) {
+  for (const [kind, noteStart] of [['note', 'autonote'], ['note', 'both']]) {
     const s = claudeTools(kind, { noteStart }).find((x) => x.name === 'submit_draft');
     assert.equal(s.strict, true);
     assert.ok(!/minItems|maxItems/.test(JSON.stringify(s.input_schema)));

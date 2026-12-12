@@ -97,6 +97,11 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       const x = o.patients.find((r) => r.PatNum === Number(m[1]));
       return x ? jsonResponse(200, { ...x, SSN: '000-00-0000' }) : jsonResponse(404, { error: { message: 'Patient not found' } });
     }
+    if (p === '/appointments' && method === 'GET') {
+      // Made-up appointments (o.appointments); filtered like Open Dental by PatNum and date.
+      return jsonResponse(200, (o.appointments || []).filter((a) => (!q.PatNum || a.PatNum === Number(q.PatNum))
+        && (!q.date || String(a.AptDateTime).slice(0, 10) === q.date) && (!q.dateStart || String(a.AptDateTime).slice(0, 10) >= q.dateStart) && (!q.dateEnd || String(a.AptDateTime).slice(0, 10) <= q.dateEnd)));
+    }
     if (p === '/procedurecodes') return jsonResponse(200, o.codes);
     if (p === '/autonotes' && method === 'GET') return jsonResponse(200, o.autoNotes);
     if (p === '/autonotecontrols' && method === 'GET') return jsonResponse(200, o.autoNoteControls);
@@ -217,7 +222,7 @@ async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLA
 }
 
 /** Make a draft as `who` for patNum and return its id. */
-async function makeDraft(t, { who, patNum = 8133, kind = 'plan', dictation = 'Crown on thirty, MOD composite on three, phase two.', noteStart }) {
+async function makeDraft(t, { who, patNum = 8133, kind = 'note', dictation = 'Crown prep on thirty, temp with TempBond.', noteStart }) {
   const r = await t.request('POST', '/draft', { ...who, body: { pat: String(patNum), kind, dictation, ...(noteStart ? { noteStart } : {}) } });
   if (r.status !== 303) throw new Error(`draft failed ${r.status}: ${r.text.slice(0, 500)}`);
   return r.location.split('/').pop();

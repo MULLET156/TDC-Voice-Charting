@@ -1,8 +1,8 @@
 # Smart Notes — notes for agents
 
-Read the shared plan first: **MULLET156/TDC-Office-Plan** (README, PLAN, CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `prompts/5-voice-charting.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
+Read the shared plan first: **MULLET156/TDC-Office-Plan** (README, PLAN, CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `prompts/13-smart-notes.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
 
-Module id `voice`, port 3109. **The only module that writes to Open Dental, so safety comes first.**
+Module id `notes`, port 3109. Writes **clinical notes only** (the visit's group note, or appending to a procedure note): `lib/od.js` `WRITE_TOOLS`. Started from Voice Charting 0.7.1 (now Treatment Planner); its plan code is dormant here and will be removed.
 
 ## Rules
 - Node.js 20+ built-ins only. No npm dependencies.
@@ -10,7 +10,7 @@ Module id `voice`, port 3109. **The only module that writes to Open Dental, so s
 - No patient data in code, tests, issues, logs or screenshots, not even from the office system (test only with PatNum 8133). Tests use made-up data (`test/helpers.js`).
 - Never print or commit secrets. `.env` and `data/` are git-ignored.
 - Open Dental only through the gateway with this module's key, using `vendor/opendental-core/` (never edit it; `node scripts/sync-core.js <version>`). No hand-written Open Dental calls. Need a report? Open `Report request: <name>` in opendental-claude and build against fake data meanwhile. Only the Connector agent changes opendental-claude.
-- Every page follows DESIGN.md with the Dashboard's `/shared/tdc.css` and `shell.js`. `public/voice.css` is layout only. No inline scripts.
+- Every page follows DESIGN.md with the Dashboard's `/shared/tdc.css` and `shell.js`. `public/notes.css` is layout only. No inline scripts.
 - README and PR descriptions in plain language, Windows first, with "How to test".
 - Update only the Smart Notes row in TDC-Office-Plan/STATUS.md, by PR there.
 
@@ -18,9 +18,10 @@ Module id `voice`, port 3109. **The only module that writes to Open Dental, so s
 - Claude gets **reading** tools only (`lib/drafting.js` `claudeTools`), always pinned to the picked patient. Write tools live in `lib/od.js` `WRITE_TOOLS` and are used only by `lib/writer.js` after Confirm.
 - Confirm: doctor, hygienist, owner. Assistants draft. Real Open Dental: any patient when `WRITE_PATNUMS` is empty or `all` (Ryan, 2026-12-02, #22); a list such as `8133` limits Confirm (use it to test a new write change); the demo Open Dental (`"opendental": "demo"`): any invented patient.
 - Demo or real (CONTRACT §1): `openDentalKind()` in `lib/od.js` reads the gateway's `/health` (`opendental`, falling back to `stage`/`fake`). `TDC_DEMO_ONLY=on` (laptops, tests, CI) pauses patient pages unless it's the demo; `not-set` pauses everywhere. Any pause or demo↔real switch clears what was remembered. The Dashboard's `/config/shared/recheck` file (CONTRACT §8) is handled by `lib/recheck.js` → `app.recheck()`, then deleted. `TDC_STAGE` is retired (design = demo only).
-- Every write is read back. Progress is saved per line so retries never write twice. Nothing is signed.
+- Every write is read back; a failed Confirm never writes twice. Signing comes later and only on the note's own provider's tap (Ryan, 2026-12-12, plan #398/#399).
 - The dictation is never stored or logged. Drafts live in `data/drafts.json` until Confirm/Discard (pruned after `DRAFT_HOURS`). History holds PatNum, codes, ProcNums, who dictated/confirmed — no note text, no names.
-- Never the browser Web Speech API. The office mic (Ryan asked, 2026-12-03): `lib/whisper.js` runs whisper.cpp's `whisper-server` (built in the Dockerfile for AVX-only CPUs) as a child process on 127.0.0.1:3110 inside this container. Off until the owner picks Fast/Accurate in Settings; models downloaded once to `data/models` and SHA-256 checked. Audio and text are never stored or logged; whisper-server output is discarded. Browser records 16 kHz WAV (`public/voice.js`) → `POST /transcribe`.
+- Never the browser Web Speech API. The office mic is the suite's shared `speech` service on 127.0.0.1:3110 (CONTRACT §1): `lib/whisper.js` with `external: true` only checks it answers and sends WAV to it. This image has no speech server. Audio and text are never stored or logged. Browser records 16 kHz WAV (`public/notes.js`) → `POST /transcribe`.
+- Smart Notes flow: today's patients (`od_get_appointments`) → POST /draft with nothing dictated drafts from today's completed work, else the work planned on today's appointment (`todaysVisit` in `lib/drafting.js`) → **Update the note** (`reviseNote`, one Claude call, no tools; additions never stored) → `lib/checks.js` board/insurance reminders → Confirm (group note).
 
 ## Docker and the Dashboard (CONTRACT §8, §10)
 - Runs as `node runner.js /config` (`lib/runner.js`, same design as the Dashboard's and gateway's runners): restarts, nightly self-update from GitHub releases with checksum, `server.js --check`, health check and rollback.

@@ -29,22 +29,6 @@ test('demo Open Dental: detected as demo with TDC_DEMO_ONLY=on; patients, priori
   } finally { await t.close(); }
 });
 
-test('demo Open Dental: Confirm plans a crown for an invented patient and reads it back', { skip }, async () => {
-  const od = demoOd();
-  const patient = (await od.searchPatients('a'))[0];
-  assert.ok(patient && patient.PatNum !== 8133);
-  const claude = fakeClaude(() => ({ lookup: 'D2740', draft: { items: [{ proc_code: 'D2740', tooth: '30', priority: '2' }], warnings: [] } }));
-  const t = await startApp({ od, claude, demoOnly: true, today: localToday });
-  try {
-    const id = await makeDraft(t, { who: t.as.doctor, patNum: patient.PatNum, dictation: 'crown on thirty, phase two' });
-    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    const c = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: editForm(page.text, { action: 'confirm' }) });
-    assert.match(c.location || '', /\/done\//, 'confirmed');
-    const planned = await od.read('od_get_procedures', { pat_num: patient.PatNum, status: 'TP', max_rows: 200 });
-    assert.ok((planned.results || []).some((p) => (p.procCode || p.ProcCode) === 'D2740' && String(p.ToothNum) === '30'), 'D2740 #30 planned');
-  } finally { await t.close(); }
-});
-
 test('demo Open Dental: default notes and Auto Notes for notes; a note from an Auto Note is written as an addendum', { skip }, async () => {
   const { runClaudeTool } = require('../lib/drafting');
   const { formState } = require('./helpers');

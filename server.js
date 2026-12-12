@@ -86,7 +86,7 @@ for (const [k, what] of [['MODULE_SECRET', 'the Dashboard can\'t open this modul
 }
 
 // The office mic (off until switched on in Settings). Models live in the data folder.
-const mic = createWhisper({ dir: path.join(dataDir, 'models'), log: (l) => console.log(l) });
+const mic = createWhisper({ dir: path.join(dataDir, 'models'), log: (l) => console.log(l), external: true });
 
 try {
   app = createApp({ getSecret: () => settings.get('MODULE_SECRET'), demoOnly, od, claude, store, writePatNums, settings, mic });
