@@ -339,3 +339,18 @@ test('a note draft in the waiting list has one "Note" chip', async () => {
     assert.equal((row.match(/<span class="tdc-chip">Note<\/span>/g) || []).length, 1);
   } finally { await t.close(); }
 });
+
+test("today's patients are listed by time; Choose picks the patient", async () => {
+  const gateway = require('./helpers').fakeGateway();
+  gateway.appointments = [
+    { AptNum: 70, PatNum: 8133, AptDateTime: `${require('./helpers').TODAY} 13:30:00`, AptStatus: 'Scheduled', ProcDescript: 'CompEx' },
+    { AptNum: 71, PatNum: 101, AptDateTime: `${require('./helpers').TODAY} 08:00:00`, AptStatus: 'Scheduled', ProcDescript: 'NP exam' },
+  ];
+  const t = await startApp({ gateway });
+  try {
+    const home = await t.request('GET', '/', t.as.doctor);
+    assert.match(home.text, /Today(&#39;|')s patients/);
+    assert.ok(home.text.indexOf('08:00') < home.text.indexOf('13:30'));
+    assert.match(home.text, /href="\/m\/voice\/\?pat=8133"/);
+  } finally { await t.close(); }
+});
