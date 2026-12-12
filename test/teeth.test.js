@@ -45,7 +45,7 @@ function gatewayWithNumbering(value) {
 }
 
 test('office on FDI (from Open Dental): Claude and the page use FDI, Open Dental gets Universal', async () => {
-  const claude = fakeClaude(() => ({ draft: { items: [{ proc_code: 'D2740', tooth: '46', priority: '2' }, { proc_code: 'D2393', tooth: '16', surfaces: 'MOD' }], warnings: [] } }));
+  const claude = fakeClaude(() => ({ draft: { items: [{ proc_code: 'D2740', tooth: '46', priority: '2', diagnosis: 'Cracked Tooth' }, { proc_code: 'D2393', tooth: '16', surfaces: 'MOD', diagnosis: 'Caries' }], warnings: [] } }));
   const t = await startApp({ gateway: gatewayWithNumbering(1), claude });
   try {
     const id = await makeDraft(t, { who: t.as.doctor, dictation: 'crown on four six, MOD composite on one six' });
@@ -58,6 +58,7 @@ test('office on FDI (from Open Dental): Claude and the page use FDI, Open Dental
     for (const { i, id: lid } of formState(page.text).ids) f.set(`l${i}.id`, lid);
     f.set('l0.procCode', 'D2740'); f.set('l0.tooth', '46'); f.set('l0.priorityDefNum', '502');
     f.set('l1.procCode', 'D2393'); f.set('l1.tooth', '16'); f.set('l1.surfaces', 'MOD');
+    f.set('l0.dxDefNum', '602'); f.set('l1.dxDefNum', '601');
     const r = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: f });
     assert.match(r.location || '', /done/, r.text);
     const written = t.gateway.procs.filter((p) => p.PatNum === 8133 && p.ProcStatus === 'TP').map((p) => p.ToothNum).sort();

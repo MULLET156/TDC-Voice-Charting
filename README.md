@@ -117,6 +117,10 @@ They land in `module.env` in the module's settings folder (`module-settings/voic
 
 **Updates:** every night at 3 am it installs a newer release from GitHub. The release is checked before use, and if it doesn't start, Voice Charting goes back to the version that was working. You can also **Update now**, **Roll back**, turn automatic updates off, or stay on one version from the Dashboard. `AUTO_UPDATE` or `UPDATE_PIN` in the YAML win over the Dashboard.
 
+## Diagnosis on every planned line
+
+Every planned line needs a diagnosis from the office's Open Dental diagnosis list (Caries, Cracked Tooth, Irreversible Pulpitis, Abscess and so on) before Confirm. Claude picks it from what was said; if nothing fits, the line shows **Needs a diagnosis** and a dropdown. The diagnosis is written to Open Dental with the procedure and read back. The owner can turn the rule off in Settings.
+
 ## Code bundles and findings (Settings page)
 
 - **Code bundles:** one per line, `main code -> added codes`, for example `D2740 -> N4119` or `D6010 -> D6056, D6058`. When the main code is planned, the added codes go on the same tooth with the same priority. They show in the draft as "With D2740 (code bundle)" so you can remove one before Confirm. Codes are checked against Open Dental when you save.
