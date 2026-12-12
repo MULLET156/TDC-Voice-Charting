@@ -1,0 +1,21 @@
+# Smart Notes on its own, while it's being built (CONTRACT §10).
+# Practices install the whole suite with tdc-office.yaml from TDC-Office-Installer (INSTALL.md).
+#
+# TrueNAS SCALE: Apps -> Discover Apps -> (⋮) Install via YAML. Change /mnt/POOL/dental-office-suite
+# to your TDC_DATA folder (at TDC: /mnt/<pool>/dental-office-suite, PLAN.md "The data folder"). The Dashboard and gateway write module-settings/notes/module.env (module secret,
+# gateway key, Anthropic key); nobody edits it by hand.
+services:
+  tdc-voice:
+    image: ghcr.io/mullet156/smart-notes:latest
+    restart: unless-stopped
+    # Host network: listens on 127.0.0.1:3109 of the NAS, reached only by the Dashboard.
+    network_mode: host
+    user: "568:568" # TrueNAS's "apps" user; it must own both folders below
+    environment:
+      TZ: America/Los_Angeles # the Dashboard's Settings -> Office time zone takes over once set
+      PORT: "3109"
+      # AUTO_UPDATE: "off"   # uncomment to turn nightly updates off here (wins over the Dashboard)
+      # UPDATE_PIN: "0.2.0"  # uncomment to stay on one version (wins over the Dashboard)
+    volumes:
+      - /mnt/POOL/dental-office-suite/voice:/config
+      - /mnt/POOL/dental-office-suite/module-settings/notes:/config/shared

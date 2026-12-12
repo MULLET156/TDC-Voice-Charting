@@ -1,0 +1,74 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [20, 22]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+
+  # Against the shared demo Open Dental (opendental-claude `npm run demo`): real gateway, invented practice.
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: MULLET156/opendental-claude
+          ref: v0.27.1
+          path: opendental-claude
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Start the demo Open Dental and the gateway
+        run: |
+          cd opendental-claude
+          nohup node scripts/demo.js --fresh --quiet > ../demo.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8787/health && break; sleep 1; done
+      - name: Smart Notes against the demo
+        env:
+          NOTES_DEMO_GATEWAY: http://127.0.0.1:8787
+          TDC_DEMO_ONLY: "on"
+        run: node --test test/demo.test.js
+      - if: failure()
+        run: tail -50 demo.log
+
+  # The real Anthropic API with one invented dictation. Skipped when the ANTHROPIC_API_KEY secret isn't set (#15).
+  claude-live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: One draft through the real Claude API
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TDC_DEMO_ONLY: "on"
+        run: node --test test/claude-live.test.js
+
+  # The office mic: build the Docker image (whisper-server for older CPUs inside) and turn
+  # whisper.cpp's sample recording into text with the real model.
+  whisper:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t voice-test .
+      - name: Speech to text inside the image
+        run: |
+          curl -fsSL -o /tmp/jfk.wav https://github.com/ggml-org/whisper.cpp/raw/v1.9.6/samples/jfk.wav
+          docker run --rm -v "$PWD/test:/app/test:ro" -v /tmp/jfk.wav:/tmp/jfk.wav:ro \
+            -e WHISPER_LIVE=1 -e WHISPER_SAMPLE=/tmp/jfk.wav -e WHISPER_MODELS=/tmp/models \
+            voice-test node --test test/whisper-live.test.js
