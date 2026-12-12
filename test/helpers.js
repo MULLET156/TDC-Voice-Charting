@@ -51,6 +51,8 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
     defs: [
       { DefNum: 501, Category: 20, ItemName: '1' }, { DefNum: 502, Category: 20, ItemName: '2' },
       { DefNum: 503, Category: 20, ItemName: '3' }, { DefNum: 504, Category: 20, ItemName: 'Urgent' },
+      { DefNum: 600, Category: 16, ItemName: 'None' }, { DefNum: 601, Category: 16, ItemName: 'Caries' },
+      { DefNum: 602, Category: 16, ItemName: 'Cracked Tooth' },
     ],
     procs: [
       { ProcNum: 900, PatNum: 101, CodeNum: 5, ProcStatus: 'C', ProcDate: TODAY, ToothNum: '19', Surf: 'O', Priority: 0, ProcFee: 150 },
@@ -110,7 +112,7 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       const c = o.codes.find((x) => x.ProcCode === body.procCode);
       if (!c) return jsonResponse(400, { error: { message: 'procCode not found' } });
       const surf = o.surfOrder ? [...String(body.Surf || '')].sort((a, b) => o.surfOrder.indexOf(a) - o.surfOrder.indexOf(b)).join('') : body.Surf || '';
-      const rec = { ProcNum: nextProc++, PatNum: Number(body.PatNum), CodeNum: c.CodeNum, ProcStatus: body.ProcStatus, ProcDate: body.ProcDate, ToothNum: body.ToothNum || '', Surf: surf, ToothRange: body.ToothRange || '', Priority: Number(body.Priority) || 0, ProcFee: c.Fee };
+      const rec = { ProcNum: nextProc++, PatNum: Number(body.PatNum), CodeNum: c.CodeNum, ProcStatus: body.ProcStatus, ProcDate: body.ProcDate, ToothNum: body.ToothNum || '', Surf: surf, ToothRange: body.ToothRange || '', Priority: Number(body.Priority) || 0, Dx: Number(body.Dx) || 0, ProcFee: c.Fee };
       o.procs.push(rec);
       return jsonResponse(201, procOut(rec));
     }
@@ -174,7 +176,7 @@ function fakeClaude(answerFor) {
 
 const PLAN_ANSWER = {
   lookup: 'D2740',
-  draft: { items: [{ proc_code: 'D2740', tooth: '30', priority: '2' }, { proc_code: 'd2393', tooth: '3', surfaces: 'm o d', priority: '2' }], warnings: [] },
+  draft: { items: [{ proc_code: 'D2740', tooth: '30', priority: '2', diagnosis: 'Cracked Tooth' }, { proc_code: 'd2393', tooth: '3', surfaces: 'm o d', priority: '2', diagnosis: 'caries' }], warnings: [] },
 };
 
 async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLAN_ANSWER), stage = 'design', demoOnly, writePatNums = [8133], od: givenOd, today = () => TODAY, claudeClient, mic } = {}) {
@@ -235,6 +237,9 @@ function editForm(html, extra = {}) {
     }
     const sel = html.match(new RegExp(`name="l${i}\\.priorityDefNum"[^>]*>([\\s\\S]*?)</select>`));
     if (sel) { const s = sel[1].match(/value="(\d+)" selected/); f.set(`l${i}.priorityDefNum`, s ? s[1] : '0'); }
+    const dx = html.match(new RegExp(`name="l${i}\\.dxDefNum"[^>]*>([\\s\\S]*?)</select>`));
+    const dxHidden = html.match(new RegExp(`name="l${i}\\.dxDefNum" value="(\\d+)"`));
+    if (dx) { const s = dx[1].match(/value="(\d+)" selected/); f.set(`l${i}.dxDefNum`, s ? s[1] : '0'); } else if (dxHidden) f.set(`l${i}.dxDefNum`, dxHidden[1]);
   }
   f.set('target', 'none');
   for (const [k, v] of Object.entries(extra)) f.set(k, v);

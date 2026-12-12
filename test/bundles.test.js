@@ -41,7 +41,7 @@ test('bundles: Settings checks the codes; a crown brings its seat code on the sa
 });
 
 test('findings are charted as conditions, never planned, and read back', async () => {
-  const claude = fakeClaude(() => ({ draft: { items: [{ proc_code: 'D2392', tooth: '4', surfaces: 'do', priority: '2' }], findings: [{ proc_code: '15105', tooth: '4', surfaces: 'do' }], warnings: [] } }));
+  const claude = fakeClaude(() => ({ draft: { items: [{ proc_code: 'D2392', tooth: '4', surfaces: 'do', priority: '2', diagnosis: 'Caries' }], findings: [{ proc_code: '15105', tooth: '4', surfaces: 'do' }], warnings: [] } }));
   const t = await startApp({ claude });
   try {
     t.gateway.surfOrder = 'MOIDBFLV5';
@@ -63,7 +63,7 @@ test('Voice Charting never charts a procedure complete (no fees), only findings'
 });
 
 test('saved in Open Dental but the check after saving said no: Confirm finds it, puts it on the plan and never writes it twice', async () => {
-  const claude = fakeClaude(() => ({ draft: { plan_heading: 'Test plan', items: [{ proc_code: 'D2392', tooth: '4', surfaces: 'OD', priority: '2' }, { proc_code: 'D2740', tooth: '30', priority: '3' }], warnings: [] } }));
+  const claude = fakeClaude(() => ({ draft: { plan_heading: 'Test plan', items: [{ proc_code: 'D2392', tooth: '4', surfaces: 'OD', priority: '2', diagnosis: 'Caries' }, { proc_code: 'D2740', tooth: '30', priority: '3', diagnosis: 'Cracked Tooth' }], warnings: [] } }));
   const t = await startApp({ claude });
   try {
     // An order Voice Charting doesn't expect: Open Dental saves "DO", the core's check wants "OD".

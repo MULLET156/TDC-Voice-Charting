@@ -213,6 +213,7 @@ test('lines with problems block Confirm until fixed', async () => {
     const id = await makeDraft(t, { who: t.as.doctor });
     let page = await t.request('GET', `/draft/${id}`, t.as.doctor);
     assert.match(page.text, /Needs surfaces/);
+    assert.match(page.text, /Needs a diagnosis/);
     assert.match(page.text, /D9999 is not in the office&#39;s code list/);
     assert.match(page.text, /Not sure about the surfaces on 3/);
     assert.match(page.text, /id="confirm-btn" disabled/);
@@ -226,9 +227,17 @@ test('lines with problems block Confirm until fixed', async () => {
     page = await t.request('GET', `/draft/${id}`, t.as.doctor);
     f = editForm(page.text, { action: 'confirm' });
     f.set('l0.surfaces', 'MOD');
+    // Still no diagnosis: Confirm writes nothing.
+    await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: f });
+    assert.equal(t.gateway.writes().length, 0);
+    page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    f = editForm(page.text, { action: 'confirm' });
+    f.set('l0.dxDefNum', '601');
     const r = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: f });
     assert.match(r.location, /done/);
-    assert.equal(t.gateway.procs.filter((p) => p.PatNum === 8133 && p.ProcStatus === 'TP').length, 1);
+    const tp = t.gateway.procs.filter((p) => p.PatNum === 8133 && p.ProcStatus === 'TP');
+    assert.equal(tp.length, 1);
+    assert.equal(tp[0].Dx, 601, 'the diagnosis is written to Open Dental');
   } finally { await t.close(); }
 });
 
